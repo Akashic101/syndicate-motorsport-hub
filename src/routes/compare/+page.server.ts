@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ url, setHeaders }) => {
 	const drivers = await fetchAll((from, to) =>
 		supabase
 			.from('driver_stats')
-			.select('guid, name, nation, first_seen')
+			.select('guid, name, nation, first_seen, races')
 			.gt('races', 0)
 			.order('name')
 			.order('guid')
@@ -38,7 +38,12 @@ export const load: PageServerLoad = async ({ url, setHeaders }) => {
 	}
 
 	setHeaders({ 'cache-control': 'public, max-age=120' });
-	const pickers = drivers.map((d) => ({ guid: d.guid, name: d.name ?? '', nation: d.nation }));
+	const pickers = drivers.map((d) => ({
+		guid: d.guid,
+		name: d.name ?? '',
+		nation: d.nation,
+		races: d.races
+	}));
 	if (!a || !b || a.guid === b.guid) {
 		return { pickers, a, b, result: null };
 	}

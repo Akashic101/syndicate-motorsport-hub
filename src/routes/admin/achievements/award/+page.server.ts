@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { isSteamId } from '#lib/championships.ts';
 import { adminClient } from '#lib/server/auth.ts';
 import { modName, writer } from '#lib/server/admin.ts';
+import { fetchAll } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -23,7 +24,7 @@ export const load: PageServerLoad = async ({ url }) => {
 	const q = (url.searchParams.get('q') ?? '').trim();
 	const guid = url.searchParams.get('driver') ?? '';
 
-	const [achievements, recent, matches, driver, unlocks] = await Promise.all([
+	const [achievements, recent, matches, driver, unlocks, drivers] = await Promise.all([
 		supabase
 			.from('achievements')
 			.select('key, name, description, category, level, hidden, rule, threshold, icon_url')
@@ -53,7 +54,15 @@ export const load: PageServerLoad = async ({ url }) => {
 					.from('driver_achievements')
 					.select('achievement_key, unlocked_at, source, awarded_by')
 					.eq('driver_guid', guid)
-			: null
+			: null,
+		// Everyone, for the picker's suggestions while typing.
+		fetchAll((from, to) =>
+			supabase
+				.from('driver_stats')
+				.select('guid, name, nation, races')
+				.order('guid')
+				.range(from, to)
+		)
 	]);
 	for (const r of [achievements, recent, matches, driver, unlocks])
 		if (r?.error) error(500, `Couldn't load achievements: ${r.error.message}`);
@@ -73,6 +82,12 @@ export const load: PageServerLoad = async ({ url }) => {
 	const names = await driverNames((recent.data ?? []).map((r) => r.driver_guid));
 	return {
 		q,
+		drivers: drivers.map((d) => ({
+			guid: d.guid,
+			name: d.name ?? d.guid,
+			nation: d.nation,
+			races: d.races ?? 0
+		})),
 		achievements: achievements.data ?? [],
 		matches: matches?.data ?? null,
 		driver: driver?.data ?? null,

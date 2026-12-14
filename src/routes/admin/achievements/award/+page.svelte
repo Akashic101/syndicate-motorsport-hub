@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import DriverPicker from '#lib/components/DriverPicker.svelte';
+	import type { PickableDriver } from '#lib/driver-search.ts';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -12,6 +15,8 @@
 	let { data, form }: PageProps = $props();
 
 	let busy = $state(false);
+	// Follows the page (e.g. after picking), but stays editable.
+	let search = $derived(data.q || data.driver?.name || '');
 	const submit = () => {
 		busy = true;
 		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
@@ -83,14 +88,17 @@
 		<SectionTitle id="award" title="Driver" />
 		<form method="GET" class="flex flex-wrap gap-2" data-sveltekit-keepfocus>
 			<label class="sr-only" for="q">Driver name or Steam id</label>
-			<input
-				id="q"
-				name="q"
-				value={data.q}
-				placeholder="Driver name or Steam id"
-				autocomplete="off"
-				class="min-h-10 min-w-0 flex-1 rounded-md border bg-background px-3"
-			/>
+			<div class="min-w-0 flex-1">
+				<DriverPicker
+					id="q"
+					name="q"
+					drivers={data.drivers}
+					bind:value={search}
+					onpick={(d: PickableDriver) => goto(adminAwardHref({ driver: d.guid }))}
+					placeholder="Driver name or Steam id"
+					class="min-h-10 w-full rounded-md border bg-background px-3"
+				/>
+			</div>
 			<button class={[button, 'border hover:bg-secondary']}>Find driver</button>
 		</form>
 

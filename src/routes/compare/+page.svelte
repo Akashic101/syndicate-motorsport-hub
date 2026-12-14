@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
+	import DriverPicker from '#lib/components/DriverPicker.svelte';
+	import type { PickableDriver } from '#lib/driver-search.ts';
 	import { day, gap, lapTime, number } from '#lib/format.ts';
 	import { compareHref, driverHref, sessionHref } from '#lib/links.ts';
 	import { getCarNames } from '#lib/cars.ts';
@@ -50,8 +52,16 @@
 	// Follow the page's drivers (e.g. after "swap"), but stay editable.
 	let nameA = $derived(data.a?.name ?? '');
 	let nameB = $derived(data.b?.name ?? '');
-	const guidA = $derived(byName.get(nameA.trim().toLowerCase()) ?? nameA);
-	const guidB = $derived(byName.get(nameB.trim().toLowerCase()) ?? nameB);
+	// The driver picked from the list, which tells apart drivers with the same name.
+	let pickedA = $derived(data.a ? { guid: data.a.guid, name: data.a.name ?? '' } : null);
+	let pickedB = $derived(data.b ? { guid: data.b.guid, name: data.b.name ?? '' } : null);
+	const guidFor = (name: string, picked: { guid: string; name: string } | null) =>
+		picked && picked.name === name ? picked.guid : (byName.get(name.trim().toLowerCase()) ?? name);
+	const guidA = $derived(guidFor(nameA, pickedA));
+	const guidB = $derived(guidFor(nameB, pickedB));
+
+	const field =
+		'h-12 w-full rounded-md border border-input bg-background px-3 text-lg outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring';
 </script>
 
 <svelte:head>
@@ -73,34 +83,31 @@
 	}}
 	class="mb-12 grid items-end gap-4 rounded-lg border bg-card p-5 md:grid-cols-[1fr_auto_1fr_auto]"
 >
-	<datalist id="driver-names">
-		{#each data.pickers as p (p.guid)}<option value={p.name}>{p.nation ?? ''}</option>{/each}
-	</datalist>
 	<div>
 		<label for="pick-a" class="mb-1.5 block text-sm font-semibold" style:color={A}>Driver</label>
-		<input
+		<DriverPicker
 			id="pick-a"
 			name="a"
-			list="driver-names"
+			drivers={data.pickers}
 			bind:value={nameA}
+			onpick={(d: PickableDriver) => (pickedA = d)}
 			required
-			autocomplete="off"
 			placeholder="Type a name"
-			class="h-12 w-full rounded-md border border-input bg-background px-3 text-lg outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+			class={field}
 		/>
 	</div>
 	<p class="hidden pb-3 display text-xl text-muted-foreground md:block" aria-hidden="true">VS</p>
 	<div>
 		<label for="pick-b" class="mb-1.5 block text-sm font-semibold" style:color={B}>Opponent</label>
-		<input
+		<DriverPicker
 			id="pick-b"
 			name="b"
-			list="driver-names"
+			drivers={data.pickers}
 			bind:value={nameB}
+			onpick={(d: PickableDriver) => (pickedB = d)}
 			required
-			autocomplete="off"
 			placeholder="Type a name"
-			class="h-12 w-full rounded-md border border-input bg-background px-3 text-lg outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+			class={field}
 		/>
 	</div>
 	<div class="flex gap-2">
