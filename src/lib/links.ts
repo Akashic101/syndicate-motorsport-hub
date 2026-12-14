@@ -94,6 +94,11 @@ export function adminHref(): ResolvedPathname {
 	return resolve('/admin');
 }
 
+/** Which real circuit each track is based on. */
+export function adminCircuitsHref(): ResolvedPathname {
+	return resolve('/admin/circuits');
+}
+
 export function adminAchievementsHref(params: Params = {}): ResolvedPathname {
 	return resolve(`/admin/achievements${query(params)}` as `/admin/achievements?${string}`);
 }

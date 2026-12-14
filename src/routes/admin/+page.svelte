@@ -1,7 +1,8 @@
 <script lang="ts">
+	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { adminAchievementsHref } from '#lib/links.ts';
+	import { adminAchievementsHref, adminCircuitsHref } from '#lib/links.ts';
 </script>
 
 <svelte:head>
@@ -22,6 +23,20 @@
 				<span class="block font-bold">Achievements</span>
 				<span class="text-sm text-muted-foreground">
 					Create, edit, hide and delete achievements; award or take them away; approve missing ones.
+				</span>
+			</span>
+		</a>
+	</li>
+	<li>
+		<a
+			href={adminCircuitsHref()}
+			class="flex h-full gap-4 rounded-lg border bg-card p-5 hover:border-primary"
+		>
+			<MapPinIcon class="size-6 shrink-0 text-primary" />
+			<span>
+				<span class="block font-bold">Circuits</span>
+				<span class="text-sm text-muted-foreground">
+					Which real circuit each track is based on; links to Wikipedia and racingcircuits.info.
 				</span>
 			</span>
 		</a>

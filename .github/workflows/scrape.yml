@@ -58,3 +58,12 @@ jobs:
           # A bot that is a member of the server; it only reads the scheduled events.
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_GUILD_ID: '766219928109580318'
+      - name: Match new tracks to real circuits (Wikidata, Wikipedia)
+        if: ${{ !cancelled() }}
+        # Only new track folders and facts older than 30 days, so most runs do almost nothing.
+        # Wikimedia rate-limits, so a big backlog is worked off a few minutes per run.
+        run: bun run sync:circuits --max-minutes 8
+        timeout-minutes: 12
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          WIKIMEDIA_CONTACT: ${{ vars.WIKIMEDIA_CONTACT }}

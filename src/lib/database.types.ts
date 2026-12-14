@@ -667,6 +667,76 @@ export type Database = {
 					}
 				];
 			};
+			circuits: {
+				Row: {
+					country: string | null;
+					image_credit: string | null;
+					image_license: string | null;
+					image_page_url: string | null;
+					image_url: string | null;
+					label: string | null;
+					latitude: number | null;
+					location: string | null;
+					longitude: number | null;
+					match_source: string;
+					opened: number | null;
+					racingcircuits_url: string | null;
+					summary: string | null;
+					synced_at: string | null;
+					track_name: string;
+					updated_at: string;
+					updated_by: string | null;
+					website: string | null;
+					wikidata_id: string | null;
+					wikipedia_url: string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					country?: string | null;
+					image_credit?: string | null;
+					image_license?: string | null;
+					image_page_url?: string | null;
+					image_url?: string | null;
+					label?: string | null;
+					latitude?: number | null;
+					location?: string | null;
+					longitude?: number | null;
+					match_source?: string;
+					opened?: number | null;
+					racingcircuits_url?: string | null;
+					summary?: string | null;
+					synced_at?: string | null;
+					track_name: string;
+					updated_at?: string;
+					updated_by?: string | null;
+					website?: string | null;
+					wikidata_id?: string | null;
+					wikipedia_url?: string | null;
+				};
+				Update: {
+					country?: string | null;
+					image_credit?: string | null;
+					image_license?: string | null;
+					image_page_url?: string | null;
+					image_url?: string | null;
+					label?: string | null;
+					latitude?: number | null;
+					location?: string | null;
+					longitude?: number | null;
+					match_source?: string;
+					opened?: number | null;
+					racingcircuits_url?: string | null;
+					summary?: string | null;
+					synced_at?: string | null;
+					track_name?: string;
+					updated_at?: string;
+					updated_by?: string | null;
+					website?: string | null;
+					wikidata_id?: string | null;
+					wikipedia_url?: string | null;
+				};
+				Relationships: [];
+			};
 			content_cars: {
 				Row: {
 					acceleration_s: number | null;

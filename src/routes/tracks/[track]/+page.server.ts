@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const serverList = await servers();
 	const server = serverList.find((s) => s.slug === serverSlug) ?? null;
 
-	const [stats, cars, layouts, recent, content, contentLayouts] = await Promise.all([
+	const [stats, cars, layouts, recent, content, contentLayouts, circuit] = await Promise.all([
 		supabase
 			.from('track_stats')
 			.select('*')
@@ -47,7 +47,15 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			.eq('track_name', track)
 			.eq('track_config', config)
 			.maybeSingle(),
-		supabase.from('content_tracks').select('track_config, name').eq('track_name', track)
+		supabase.from('content_tracks').select('track_config, name').eq('track_name', track),
+		// The real circuit behind the folder (all layouts share it), if there is one.
+		supabase
+			.from('circuits')
+			.select(
+				'label, wikipedia_url, summary, opened, latitude, longitude, location, country, website, image_url, image_page_url, image_credit, image_license, racingcircuits_url'
+			)
+			.eq('track_name', track)
+			.maybeSingle()
 	]);
 	const info = must(content);
 
@@ -122,6 +130,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		stats: trackStats,
 		layouts: allLayouts,
 		content: info && { ...info, download_url: modPageUrl(info.download_url) },
+		circuit: circuit.data?.label || circuit.data?.racingcircuits_url ? circuit.data : null,
 		cars: carList,
 		leaderboard: leaderboard.map((l) => ({
 			...l,

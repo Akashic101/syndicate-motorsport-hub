@@ -326,9 +326,6 @@
 		{#if since.length}
 			<section aria-labelledby="since">
 				<SectionTitle id="since" title="Since {site.since}" />
-				<p class="mb-5 text-sm text-muted-foreground">
-					Every session on every server, counted since our results tracking began.
-				</p>
 				<dl class="grid grid-cols-2 gap-x-6 gap-y-5">
 					{#each since as x (x.l)}
 						<div class="flex flex-col-reverse">

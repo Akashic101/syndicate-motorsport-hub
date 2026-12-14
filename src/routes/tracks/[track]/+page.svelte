@@ -10,6 +10,7 @@
 	import { goto } from '$app/navigation';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import DownloadIcon from '@lucide/svelte/icons/download';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import EmptyRow from '#lib/components/EmptyRow.svelte';
@@ -39,6 +40,20 @@
 	}
 
 	const best = $derived(data.leaderboard[0]?.lap_time_ms ?? null);
+
+	const circuit = $derived(data.circuit);
+	const circuitFacts = $derived(
+		[
+			['Opened', circuit?.opened ? String(circuit.opened) : null],
+			['Location', [circuit?.location, circuit?.country].filter(Boolean).join(', ') || null]
+		].filter((f): f is [string, string] => f[1] !== null)
+	);
+	const mapUrl = $derived(
+		circuit?.latitude != null && circuit.longitude != null
+			? `https://www.openstreetmap.org/?mlat=${circuit.latitude}&mlon=${circuit.longitude}#map=15/${circuit.latitude}/${circuit.longitude}`
+			: null
+	);
+	const hostname = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 
 	const c = $derived(data.content);
 	const facts = $derived(
@@ -264,3 +279,110 @@
 		</Table.Body>
 	</TableCard>
 </section>
+
+{#if circuit}
+	<section aria-labelledby="real-circuit" class="mt-14">
+		<h2 id="real-circuit" class="text-lg font-semibold tracking-tight">
+			The real circuit{#if circuit.label}: {circuit.label}{/if}
+		</h2>
+		<div class={['grid gap-6', circuit.image_url && 'lg:grid-cols-[3fr_2fr]']}>
+			<div class="space-y-4">
+				{#if circuit.summary}
+					<p class="max-w-prose leading-relaxed">{circuit.summary}</p>
+				{/if}
+				{#if circuitFacts.length || circuit.website || mapUrl}
+					<dl class="grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+						{#each circuitFacts as [label, value] (label)}
+							<dt class="text-muted-foreground">{label}</dt>
+							<dd class="font-medium">{value}</dd>
+						{/each}
+						{#if circuit.website}
+							<dt class="text-muted-foreground">Website</dt>
+							<dd>
+								<a
+									href={circuit.website}
+									rel="external noopener nofollow"
+									target="_blank"
+									class="link"
+								>
+									{hostname(circuit.website)}
+								</a>
+							</dd>
+						{/if}
+						{#if mapUrl}
+							<dt class="text-muted-foreground">Map</dt>
+							<dd>
+								<a href={mapUrl} rel="external noopener" target="_blank" class="link">
+									OpenStreetMap
+								</a>
+							</dd>
+						{/if}
+					</dl>
+				{/if}
+				<div class="flex flex-wrap gap-2">
+					{#if circuit.wikipedia_url}
+						<Button
+							variant="outline"
+							size="sm"
+							href={circuit.wikipedia_url}
+							target="_blank"
+							rel="external noopener"
+						>
+							Read more on Wikipedia <ExternalLinkIcon />
+						</Button>
+					{/if}
+					{#if circuit.racingcircuits_url}
+						<Button
+							variant="outline"
+							size="sm"
+							href={circuit.racingcircuits_url}
+							target="_blank"
+							rel="external noopener"
+						>
+							History on racingcircuits.info <ExternalLinkIcon />
+						</Button>
+					{/if}
+				</div>
+				{#if circuit.summary}
+					<p class="text-xs text-muted-foreground">
+						Text from
+						<a
+							href={circuit.wikipedia_url}
+							rel="external noopener"
+							class="underline hover:text-foreground"
+						>
+							Wikipedia
+						</a>, licensed
+						<a
+							href="https://creativecommons.org/licenses/by-sa/4.0/"
+							rel="external noopener license"
+							class="underline hover:text-foreground"
+						>
+							CC BY-SA 4.0
+						</a>.
+					</p>
+				{/if}
+			</div>
+			{#if circuit.image_url}
+				<figure>
+					<img
+						src={circuit.image_url}
+						alt={circuit.label ?? ''}
+						loading="lazy"
+						class="aspect-video w-full rounded-xl border bg-muted object-cover"
+					/>
+					<figcaption class="mt-1.5 text-xs text-muted-foreground">
+						Photo{#if circuit.image_credit}: {circuit.image_credit}{/if} ·
+						<a
+							href={circuit.image_page_url}
+							rel="external noopener"
+							class="underline hover:text-foreground"
+						>
+							{circuit.image_license}, Wikimedia Commons
+						</a>
+					</figcaption>
+				</figure>
+			{/if}
+		</div>
+	</section>
+{/if}
