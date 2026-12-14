@@ -60,6 +60,8 @@
 {#snippet poster(cls: string)}
 	{#if c.poster_url}
 		<a
+			data-umami-event="championship-poster"
+			data-umami-event-championship={c.slug}
 			href={c.poster_url}
 			target="_blank"
 			rel="external noopener"
@@ -106,6 +108,8 @@
 		<div class="mt-6 flex flex-wrap gap-3">
 			{#if c.sign_up_url && c.status !== 'finished' && c.status !== 'running'}
 				<a
+					data-umami-event="championship-sign-up"
+					data-umami-event-championship={c.slug}
 					href={c.sign_up_url}
 					rel="external noopener"
 					class="inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90"
@@ -115,6 +119,8 @@
 			{/if}
 			{#if c.info_url}
 				<a
+					data-umami-event="championship-info"
+					data-umami-event-championship={c.slug}
 					href={c.info_url}
 					rel="external noopener"
 					class="inline-flex min-h-11 items-center rounded-md border border-input px-5 font-bold hover:border-primary"
@@ -131,6 +137,8 @@
 	<div role="group" aria-label="Class" class="mb-8 flex flex-wrap gap-2">
 		{#each data.classes as k (k.id)}
 			<button
+				data-umami-event="championship-class"
+				data-umami-event-class={k.name || k.id}
 				type="button"
 				aria-pressed={k.id === classId}
 				onclick={() => (picked = k.id)}

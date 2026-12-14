@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { track as trackEvent, trackFilter } from '#lib/analytics.ts';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import XIcon from '@lucide/svelte/icons/x';
@@ -226,6 +227,8 @@
 			variant="outline"
 			size="sm"
 			href={simresultsUrl}
+			data-umami-event="session-external"
+			data-umami-event-target="simresults"
 			target="_blank"
 			rel="external noopener"
 		>
@@ -235,6 +238,8 @@
 			variant="outline"
 			size="sm"
 			href={data.sourceUrl}
+			data-umami-event="session-external"
+			data-umami-event-target="raw-json"
 			target="_blank"
 			rel="external noopener"
 		>
@@ -285,7 +290,10 @@
 					{@const team = teamOf(r.driver_guid, r.car_id)}
 					<Table.Row
 						class="cursor-pointer {k === selected ? 'bg-primary/10 hover:bg-primary/15' : ''}"
-						onclick={() => (picked = k)}
+						onclick={() => {
+							if (picked !== k) trackEvent('session-pick-driver');
+							picked = k;
+						}}
 					>
 						<Table.Cell class="font-semibold num">{r.position}</Table.Cell>
 						<Table.Cell>
@@ -465,12 +473,22 @@
 				</h2>
 				<Collapsible.Trigger>
 					{#snippet child({ props })}
-						<Button variant="outline" size="sm" {...props}>Show all {data.events.length}</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							{...props}
+							data-umami-event="session-incidents-toggle"
+						>
+							Show all {data.events.length}
+						</Button>
 					{/snippet}
 				</Collapsible.Trigger>
 			</div>
 			<Collapsible.Content>
-				<div class="mb-3 flex flex-wrap items-end gap-3">
+				<div
+					class="mb-3 flex flex-wrap items-end gap-3"
+					onchange={(e) => trackFilter('session-incidents', e)}
+				>
 					<label class="flex flex-col gap-1 text-xs text-muted-foreground">
 						Type
 						<NativeSelect.Root bind:value={typeFilter} size="sm" aria-label="Incident type">
@@ -522,7 +540,14 @@
 						</div>
 					</fieldset>
 					{#if filtersActive}
-						<Button variant="ghost" size="sm" class="h-7" onclick={resetIncidentFilters}>
+						<Button
+							variant="ghost"
+							size="sm"
+							class="h-7"
+							onclick={resetIncidentFilters}
+							data-umami-event="filters-reset"
+							data-umami-event-place="session-incidents"
+						>
 							Reset
 						</Button>
 					{/if}
@@ -548,6 +573,9 @@
 									type="button"
 									class="-mr-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 									onclick={cycleImpactSort}
+									data-umami-event="table-sort"
+									data-umami-event-place="session-incidents"
+									data-umami-event-column="impact"
 									title="Sort by impact"
 								>
 									Impact
@@ -582,6 +610,8 @@
 											aria-expanded={openReplays.has(e.idx)}
 											aria-controls="replay-{e.idx}"
 											onclick={() => toggleReplay(e.idx)}
+											data-umami-event="incident-replay"
+											data-umami-event-action={openReplays.has(e.idx) ? 'hide' : 'show'}
 										>
 											{#if openReplays.has(e.idx)}<XIcon class="size-3.5" /> Hide{:else}<PlayIcon
 													class="size-3.5"
@@ -611,6 +641,7 @@
 											<a
 												class="inline-flex items-center gap-1 text-xs link"
 												href={e.replay_url}
+												data-umami-event="incident-replay-open"
 												target="_blank"
 												rel="external noopener"
 											>

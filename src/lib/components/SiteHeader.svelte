@@ -118,6 +118,8 @@
 					{:else}
 						{@const current = g.items.some((i) => isActive(i.href))}
 						<button
+							data-umami-event="nav-menu-toggle"
+							data-umami-event-menu={g.label}
 							type="button"
 							data-group={g.label}
 							class={[
@@ -158,6 +160,8 @@
 		</ul>
 
 		<a
+			data-umami-event="join-discord"
+			data-umami-event-place="header"
 			href={site.discordInvite}
 			rel="external noopener"
 			class="ml-auto hidden min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90 sm:inline-flex lg:ml-0"
@@ -168,6 +172,7 @@
 		<div class="ml-auto sm:ml-0"><AccountMenu /></div>
 
 		<button
+			data-umami-event="mobile-menu-toggle"
 			type="button"
 			class="-ml-4 grid size-11 place-items-center rounded-md hover:bg-secondary sm:-ml-2 lg:hidden"
 			aria-expanded={mobileOpen}
@@ -204,6 +209,8 @@
 			</ul>
 		{/each}
 		<a
+			data-umami-event="join-discord"
+			data-umami-event-place="mobile-menu"
 			href={site.discordInvite}
 			rel="external noopener"
 			class="mt-6 inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground sm:hidden"

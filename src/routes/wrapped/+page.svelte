@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { track } from '#lib/analytics.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -46,7 +47,11 @@
 		</p>
 		<form method="POST" action={resolve('/auth/discord')} class="mt-8">
 			<input type="hidden" name="next" value={wrappedHref()} />
-			<button class={[button, 'bg-[#5865F2] text-white hover:bg-[#4752c4]']}>
+			<button
+				class={[button, 'bg-[#5865F2] text-white hover:bg-[#4752c4]']}
+				data-umami-event="sign-in"
+				data-umami-event-place="wrapped"
+			>
 				Sign in with Discord
 			</button>
 		</form>
@@ -65,7 +70,15 @@
 		<p class="mt-4 text-lg text-muted-foreground">
 			There's no Wrapped {data.year} for you. It's made for everyone who raced on our servers this year;
 			if you did and it's missing, tell us on
-			<a class="link" href={site.discordInvite} rel="external noopener">Discord</a>.
+			<a
+				class="link"
+				href={site.discordInvite}
+				rel="external noopener"
+				data-umami-event="join-discord"
+				data-umami-event-place="wrapped"
+			>
+				Discord
+			</a>.
 		</p>
 		<a
 			href={driverHref(data.guid)}
@@ -102,7 +115,10 @@
 						name="shared"
 						checked={data.shared}
 						disabled={saving}
-						onchange={(e) => e.currentTarget.form?.requestSubmit()}
+						onchange={(e) => {
+							track('wrapped-share-toggle', { shared: e.currentTarget.checked });
+							e.currentTarget.form?.requestSubmit();
+						}}
 						class="peer sr-only"
 					/>
 					<span
@@ -118,7 +134,12 @@
 					</span>
 				</label>
 				<noscript>
-					<button class={[button, 'mt-4 border border-input hover:border-primary']}>Save</button>
+					<button
+						class={[button, 'mt-4 border border-input hover:border-primary']}
+						data-umami-event="wrapped-share-save"
+					>
+						Save
+					</button>
 				</noscript>
 			</form>
 
@@ -136,6 +157,7 @@
 					<button
 						type="button"
 						onclick={copyLink}
+						data-umami-event="wrapped-copy-link"
 						class={[button, 'border border-input hover:border-primary']}
 					>
 						<LinkIcon class="size-4" />{copied ? 'Link copied' : 'Copy link'}
@@ -157,6 +179,7 @@
 						<p class="text-sm text-muted-foreground">Share your year on Syndicate with everyone</p>
 						<a
 							href={data.share.download}
+							data-umami-event="wrapped-download"
 							rel="external"
 							class={[button, 'mt-3 border border-input hover:border-primary']}
 						>

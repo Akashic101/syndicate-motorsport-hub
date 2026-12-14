@@ -71,6 +71,7 @@
 			/>
 		</div>
 		<button
+			data-umami-event="admin-achievement-delete"
 			class="inline-flex min-h-10 items-center rounded-md bg-destructive px-4 text-sm font-bold text-white disabled:opacity-50"
 			disabled={confirm !== a.key}
 		>

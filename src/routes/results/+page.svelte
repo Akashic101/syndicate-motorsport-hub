@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackFilter } from '#lib/analytics.ts';
 	import { driverHref, sessionHref, resultsHref } from '#lib/links.ts';
 	import { goto } from '$app/navigation';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -46,7 +47,10 @@
 
 <form
 	class="mb-4 flex flex-wrap gap-2"
-	onchange={(e) => applyFilters(e.currentTarget)}
+	onchange={(e) => {
+		trackFilter('results', e);
+		applyFilters(e.currentTarget);
+	}}
 	onsubmit={(e) => {
 		e.preventDefault();
 		applyFilters(e.currentTarget);

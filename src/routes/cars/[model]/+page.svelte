@@ -85,7 +85,15 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if car?.download_url}
-			<Button variant="outline" href={car.download_url} target="_blank" rel="external noopener">
+			<Button
+				variant="outline"
+				href={car.download_url}
+				target="_blank"
+				rel="external noopener"
+				data-umami-event="mod-download"
+				data-umami-event-kind="car"
+				data-umami-event-item={car.model}
+			>
 				<DownloadIcon /> Download mod
 			</Button>
 		{/if}
@@ -129,6 +137,7 @@
 							aria-label="Show skin {s.skin}"
 							aria-pressed={(selected ?? skins[0]?.skin) === s.skin}
 							onclick={() => (selected = s.skin)}
+							data-umami-event="car-skin"
 						>
 							<img src={s.url} alt="" loading="lazy" class="size-full object-cover" />
 						</button>

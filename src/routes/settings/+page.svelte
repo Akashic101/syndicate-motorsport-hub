@@ -100,13 +100,23 @@
 				name="next"
 				value={page.url.searchParams.get('next') ?? resolve('/settings')}
 			/>
-			<button class={[button, 'bg-[#5865F2] text-white hover:bg-[#4752c4]']}>
+			<button
+				data-umami-event="sign-in"
+				data-umami-event-place="settings"
+				class={[button, 'bg-[#5865F2] text-white hover:bg-[#4752c4]']}
+			>
 				Sign in with Discord
 			</button>
 		</form>
 		<p class="mt-4 text-sm text-muted-foreground">
 			Not on our Discord yet?
-			<a href={site.discordInvite} rel="external noopener" class="text-primary hover:underline">
+			<a
+				data-umami-event="join-discord"
+				data-umami-event-place="settings"
+				href={site.discordInvite}
+				rel="external noopener"
+				class="text-primary hover:underline"
+			>
 				Join the grid
 			</a>
 		</p>
@@ -119,7 +129,13 @@
 				{/if}
 				<p class="flex-1 text-lg font-bold">{data.name}</p>
 				<form method="POST" action={resolve('/auth/signout')}>
-					<button class={[button, 'border border-input hover:border-primary']}>Sign out</button>
+					<button
+						data-umami-event="sign-out"
+						data-umami-event-place="settings"
+						class={[button, 'border border-input hover:border-primary']}
+					>
+						Sign out
+					</button>
 				</form>
 			</div>
 		</section>
@@ -130,6 +146,8 @@
 				<p class="mt-4 text-lg">
 					Linked to
 					<a
+						data-umami-event="steam-profile-link"
+						data-umami-event-place="settings"
 						href="https://steamcommunity.com/profiles/{data.steam.guid}"
 						rel="external noopener"
 						class="font-bold text-primary hover:underline"
@@ -153,6 +171,7 @@
 				</p>
 				<form method="POST" action={resolve('/auth/steam')} class="mt-6">
 					<button
+						data-umami-event="steam-link"
 						class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
 						disabled={!data.canLinkSteam || !data.hasAccount}
 					>
@@ -253,6 +272,7 @@
 
 					<div class="flex flex-wrap items-center gap-4">
 						<button
+							data-umami-event="profile-save"
 							class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
 							disabled={saving}
 						>

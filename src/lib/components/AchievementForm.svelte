@@ -221,6 +221,8 @@
 
 	<div class="flex flex-wrap items-center gap-3">
 		<button
+			data-umami-event="admin-achievement-save"
+			data-umami-event-mode={submitLabel}
 			class="inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
 			disabled={busy}
 		>

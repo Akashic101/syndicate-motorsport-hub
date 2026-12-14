@@ -32,6 +32,8 @@
 		<div class="flex items-center gap-2">
 			<span class="mr-2 hidden num sm:inline">Page {page} of {pages}</span>
 			<Button
+				data-umami-event="pagination"
+				data-umami-event-direction="previous"
 				variant="outline"
 				size="sm"
 				href={page > 1 ? href(page - 1) : undefined}
@@ -40,6 +42,8 @@
 				<ChevronLeftIcon />Previous
 			</Button>
 			<Button
+				data-umami-event="pagination"
+				data-umami-event-direction="next"
 				variant="outline"
 				size="sm"
 				href={page < pages ? href(page + 1) : undefined}

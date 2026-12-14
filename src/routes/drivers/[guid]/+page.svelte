@@ -101,6 +101,8 @@
 				{#each data.links as l (l.label)}
 					<li>
 						<a
+							data-umami-event="driver-social-link"
+							data-umami-event-network={l.label}
 							href={l.url}
 							rel="external noopener nofollow ugc"
 							target="_blank"
@@ -162,6 +164,7 @@
 		{/if}
 		<div class="mt-6 flex flex-wrap gap-3">
 			<a
+				data-umami-event="driver-compare"
 				href={compareHref(data.guid)}
 				class="inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90"
 			>
@@ -169,6 +172,7 @@
 			</a>
 			{#if data.wrappedShared}
 				<a
+					data-umami-event="driver-wrapped"
 					href={driverWrappedHref(data.guid)}
 					class="inline-flex min-h-11 items-center rounded-md border border-primary px-5 font-bold text-primary hover:bg-primary/10"
 				>
@@ -176,6 +180,7 @@
 				</a>
 			{/if}
 			<button
+				data-umami-event="driver-copy-link"
 				type="button"
 				onclick={copyLink}
 				class="inline-flex min-h-11 items-center gap-2 rounded-md border border-input px-5 font-bold hover:border-primary"
@@ -318,6 +323,8 @@
 				</div>
 				{#if data.recent.length > 8}
 					<button
+						data-umami-event="driver-toggle-races"
+						data-umami-event-show={allRaces ? 'fewer' : 'all'}
 						type="button"
 						class="mt-3 text-sm font-semibold text-primary hover:underline"
 						onclick={() => (allRaces = !allRaces)}
@@ -382,6 +389,8 @@
 				</div>
 				{#if data.bests.length > 8}
 					<button
+						data-umami-event="driver-toggle-bests"
+						data-umami-event-show={allBests ? 'fewer' : 'all'}
 						type="button"
 						class="mt-3 text-sm font-semibold text-primary hover:underline"
 						onclick={() => (allBests = !allBests)}

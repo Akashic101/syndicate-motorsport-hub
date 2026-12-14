@@ -176,6 +176,8 @@
 				Events &amp; leagues <ArrowRightIcon class="size-4" />
 			</a>
 			<a
+				data-umami-event="join-discord"
+				data-umami-event-place="home-hero"
 				href={site.discordInvite}
 				rel="external noopener"
 				class="inline-flex min-h-12 items-center rounded-md border-[1.5px] border-foreground px-6 font-bold hover:bg-foreground hover:text-background"
@@ -228,7 +230,13 @@
 							</p>
 							<div class="min-w-0">
 								<p class="truncate font-semibold">
-									{#if e.url}<a href={e.url} rel="external noopener" class="hover:text-primary">
+									{#if e.url}<a
+											data-umami-event="calendar-event-link"
+											data-umami-event-place="home"
+											href={e.url}
+											rel="external noopener"
+											class="hover:text-primary"
+										>
 											{e.series_name ?? e.title}
 										</a>{:else}{e.series_name ?? e.title}{/if}
 								</p>
@@ -244,7 +252,15 @@
 			{:else}
 				<p class="text-sm text-muted-foreground">
 					The next races are announced in
-					<a class="link" href={site.discordInvite} rel="external noopener">our Discord</a>.
+					<a
+						data-umami-event="join-discord"
+						data-umami-event-place="home-calendar"
+						class="link"
+						href={site.discordInvite}
+						rel="external noopener"
+					>
+						our Discord
+					</a>.
 				</p>
 			{/if}
 		</div>
@@ -483,6 +499,8 @@
 				</p>
 			{/if}
 			<a
+				data-umami-event="join-discord"
+				data-umami-event-place="home-community"
 				href={site.discordInvite}
 				rel="external noopener"
 				class="mt-6 inline-flex min-h-12 items-center gap-2.5 rounded-md bg-[#5865F2] px-6 font-bold text-white hover:bg-[#4752c4]"

@@ -43,6 +43,8 @@
 		<form method="POST" action={resolve('/auth/discord')}>
 			<input type="hidden" name="next" value={next} />
 			<button
+				data-umami-event="sign-in"
+				data-umami-event-place="header"
 				class="inline-flex min-h-11 items-center rounded-md px-3 font-bold hover:text-primary"
 			>
 				Sign in
@@ -50,6 +52,7 @@
 		</form>
 	{:else}
 		<button
+			data-umami-event="account-menu-toggle"
 			type="button"
 			class="grid size-11 place-items-center rounded-full hover:ring-2 hover:ring-primary"
 			aria-expanded={open}
@@ -78,6 +81,8 @@
 				{#if info.steamGuid}
 					<li>
 						<a
+							data-umami-event="account-menu-link"
+							data-umami-event-target="profile"
 							href={driverHref(info.steamGuid)}
 							class="flex min-h-10 items-center rounded-md px-3 font-semibold hover:bg-secondary"
 						>
@@ -86,6 +91,8 @@
 					</li>
 					<li>
 						<a
+							data-umami-event="account-menu-link"
+							data-umami-event-target="wrapped"
 							href={wrappedHref()}
 							class="my-0.5 flex min-h-10 items-center gap-2 rounded-md bg-linear-to-r from-primary/20 to-primary/5 px-3 font-bold text-primary ring-1 ring-primary/40 hover:from-primary/30 hover:to-primary/10"
 						>
@@ -95,6 +102,8 @@
 				{/if}
 				<li>
 					<a
+						data-umami-event="account-menu-link"
+						data-umami-event-target="settings"
 						href={settingsHref()}
 						class="flex min-h-10 items-center justify-between gap-2 rounded-md px-3 font-semibold hover:bg-secondary"
 					>
@@ -107,6 +116,8 @@
 				{#if info.mod}
 					<li>
 						<a
+							data-umami-event="account-menu-link"
+							data-umami-event-target="admin"
 							href={adminHref()}
 							class="flex min-h-10 items-center rounded-md px-3 font-semibold hover:bg-secondary"
 						>
@@ -117,6 +128,8 @@
 				<li>
 					<form method="POST" action={resolve('/auth/signout')}>
 						<button
+							data-umami-event="sign-out"
+							data-umami-event-place="account-menu"
 							class="flex min-h-10 w-full items-center rounded-md px-3 font-semibold hover:bg-secondary"
 						>
 							Sign out

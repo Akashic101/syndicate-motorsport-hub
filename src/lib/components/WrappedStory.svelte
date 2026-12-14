@@ -2,6 +2,7 @@
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import DownloadIcon from '@lucide/svelte/icons/download';
+	import { track } from '#lib/analytics.ts';
 
 	type Card = {
 		name: string;
@@ -54,6 +55,10 @@
 		else if (e.key === 'ArrowLeft') go(Math.max(current - 1, 0));
 		else return;
 		e.preventDefault();
+		track('wrapped-card-nav', {
+			direction: e.key === 'ArrowRight' ? 'next' : 'previous',
+			via: 'keyboard'
+		});
 	}
 
 	const card = $derived(cards[current]);
@@ -95,6 +100,8 @@
 
 	<div class="mt-5 flex items-center justify-center gap-4">
 		<button
+			data-umami-event="wrapped-card-nav"
+			data-umami-event-direction="previous"
 			type="button"
 			class={nav}
 			aria-label="Previous card"
@@ -108,6 +115,8 @@
 			<span class="block text-sm text-muted-foreground num">{current + 1} / {cards.length}</span>
 		</p>
 		<button
+			data-umami-event="wrapped-card-nav"
+			data-umami-event-direction="next"
 			type="button"
 			class={nav}
 			aria-label="Next card"
@@ -121,6 +130,8 @@
 	{#if card?.download}
 		<p class="mt-4 text-center">
 			<a
+				data-umami-event="wrapped-card-download"
+				data-umami-event-card={card.label}
 				href={card.download}
 				rel="external"
 				download={card.downloadName}

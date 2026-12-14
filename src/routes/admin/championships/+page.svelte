@@ -74,7 +74,12 @@
 		/>
 	</div>
 	<label class="flex items-center gap-2 text-sm">
-		<input type="checkbox" bind:checked={missingOnly} class="size-4 accent-primary" />
+		<input
+			type="checkbox"
+			bind:checked={missingOnly}
+			class="size-4 accent-primary"
+			data-umami-event="admin-posters-missing-only"
+		/>
 		Only without a poster
 	</label>
 </div>
@@ -84,7 +89,13 @@
 		{@const mine = form?.id === c.id}
 		<li class="flex flex-wrap items-start gap-4 px-4 py-4">
 			{#if c.poster_url}
-				<a href={c.poster_url} target="_blank" rel="external noopener" class="shrink-0">
+				<a
+					data-umami-event="admin-poster-open"
+					href={c.poster_url}
+					target="_blank"
+					rel="external noopener"
+					class="shrink-0"
+				>
 					<img
 						src={c.poster_url}
 						alt="Poster of {c.name}"
@@ -123,6 +134,7 @@
 						class="min-w-0 text-sm file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-2 file:font-bold"
 					/>
 					<button
+						data-umami-event="admin-poster-upload"
 						class="inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
 						disabled={!data.canWrite || busy === c.id}
 					>
@@ -130,6 +142,7 @@
 					</button>
 					{#if c.poster_url}
 						<button
+							data-umami-event="admin-poster-remove"
 							formaction="?/remove"
 							formnovalidate
 							class="inline-flex min-h-10 items-center rounded-md border border-input px-4 text-sm font-bold hover:border-destructive hover:text-destructive disabled:opacity-50"

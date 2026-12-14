@@ -109,6 +109,8 @@
 						{/each}
 					</ul>
 					<a
+						data-umami-event="support-tier"
+						data-umami-event-tier={t.name}
 						href={site.patreon}
 						rel="external noopener"
 						class={[
@@ -132,6 +134,8 @@
 				{@const Icon = w.icon}
 				<li>
 					<a
+						data-umami-event="support-way"
+						data-umami-event-way={w.title}
 						href={w.href}
 						rel="external noopener"
 						class="block h-full rounded-lg border bg-card p-5 hover:border-primary"

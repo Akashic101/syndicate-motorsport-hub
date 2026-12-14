@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackFilter } from '#lib/analytics.ts';
 	import {
 		carHref,
 		driverHref,
@@ -87,6 +88,8 @@
 		<div class="mt-4 flex flex-wrap gap-1.5">
 			{#each data.layouts as l (l.track_config)}
 				<Button
+					data-umami-event="track-layout"
+					data-umami-event-layout={l.track_config || 'default'}
 					size="sm"
 					variant={l.track_config === data.config ? 'secondary' : 'ghost'}
 					href={trackHref(data.track, { config: l.track_config })}
@@ -130,6 +133,9 @@
 				{#if data.stats.sessions === 0}<Badge variant="secondary">Never driven</Badge>{/if}
 				{#if c.download_url}
 					<Button
+						data-umami-event="mod-download"
+						data-umami-event-kind="track"
+						data-umami-event-item={data.track}
 						variant="outline"
 						size="sm"
 						href={c.download_url}
@@ -181,7 +187,13 @@
 			<h2 class="text-lg font-semibold tracking-tight">Leaderboard</h2>
 			<p class="text-xs text-muted-foreground">Best clean lap (no cuts) per driver.</p>
 		</div>
-		<form class="flex flex-wrap gap-2" onchange={(e) => navigate(e.currentTarget)}>
+		<form
+			class="flex flex-wrap gap-2"
+			onchange={(e) => {
+				trackFilter('track-records', e);
+				navigate(e.currentTarget);
+			}}
+		>
 			<NativeSelect.Root name="car" class="max-w-72" value={data.car ?? 'all'} aria-label="Car">
 				<NativeSelect.Option value="all">All cars</NativeSelect.Option>
 				{#each data.cars as c (c.car_model)}
@@ -250,7 +262,12 @@
 <section>
 	<div class="mb-3 flex items-end justify-between gap-3">
 		<h2 class="text-lg font-semibold tracking-tight">Recent sessions</h2>
-		<Button variant="ghost" size="sm" href={resultsHref({ track: data.track })}>
+		<Button
+			data-umami-event="track-all-sessions"
+			variant="ghost"
+			size="sm"
+			href={resultsHref({ track: data.track })}
+		>
 			All sessions<ArrowRightIcon />
 		</Button>
 	</div>
@@ -300,6 +317,8 @@
 							<dt class="text-muted-foreground">Website</dt>
 							<dd>
 								<a
+									data-umami-event="circuit-link"
+									data-umami-event-target="website"
 									href={circuit.website}
 									rel="external noopener nofollow"
 									target="_blank"
@@ -312,7 +331,14 @@
 						{#if mapUrl}
 							<dt class="text-muted-foreground">Map</dt>
 							<dd>
-								<a href={mapUrl} rel="external noopener" target="_blank" class="link">
+								<a
+									data-umami-event="circuit-link"
+									data-umami-event-target="map"
+									href={mapUrl}
+									rel="external noopener"
+									target="_blank"
+									class="link"
+								>
 									OpenStreetMap
 								</a>
 							</dd>
@@ -322,6 +348,8 @@
 				<div class="flex flex-wrap gap-2">
 					{#if circuit.wikipedia_url}
 						<Button
+							data-umami-event="circuit-link"
+							data-umami-event-target="wikipedia"
 							variant="outline"
 							size="sm"
 							href={circuit.wikipedia_url}
@@ -333,6 +361,8 @@
 					{/if}
 					{#if circuit.racingcircuits_url}
 						<Button
+							data-umami-event="circuit-link"
+							data-umami-event-target="racingcircuits"
 							variant="outline"
 							size="sm"
 							href={circuit.racingcircuits_url}
@@ -347,6 +377,8 @@
 					<p class="text-xs text-muted-foreground">
 						Text from
 						<a
+							data-umami-event="circuit-link"
+							data-umami-event-target="wikipedia-credit"
 							href={circuit.wikipedia_url}
 							rel="external noopener"
 							class="underline hover:text-foreground"
@@ -354,6 +386,8 @@
 							Wikipedia
 						</a>, licensed
 						<a
+							data-umami-event="circuit-link"
+							data-umami-event-target="licence"
 							href="https://creativecommons.org/licenses/by-sa/4.0/"
 							rel="external noopener license"
 							class="underline hover:text-foreground"
@@ -374,6 +408,8 @@
 					<figcaption class="mt-1.5 text-xs text-muted-foreground">
 						Photo{#if circuit.image_credit}: {circuit.image_credit}{/if} ·
 						<a
+							data-umami-event="circuit-link"
+							data-umami-event-target="photo"
 							href={circuit.image_page_url}
 							rel="external noopener"
 							class="underline hover:text-foreground"

@@ -31,6 +31,8 @@
 		</p>
 	</div>
 	<a
+		data-umami-event="join-discord"
+		data-umami-event-place="servers"
 		href={site.discordInvite}
 		rel="external noopener"
 		class="inline-flex min-h-10 items-center rounded-md border px-4 text-sm font-bold hover:bg-secondary"
@@ -49,6 +51,8 @@
 					</Card.Description>{/if}
 				<Card.Action>
 					<Button
+						data-umami-event="server-website"
+						data-umami-event-server={s.slug}
 						variant="ghost"
 						size="sm"
 						href="{s.base_url}/results"
@@ -83,7 +87,14 @@
 				{/if}
 			</Card.Content>
 			<Card.Footer class="border-t pt-3 pb-3">
-				<Button variant="ghost" size="sm" href={resultsHref({ server: s.slug })} class="-ml-2">
+				<Button
+					data-umami-event="server-sessions"
+					data-umami-event-server={s.slug}
+					variant="ghost"
+					size="sm"
+					href={resultsHref({ server: s.slug })}
+					class="-ml-2"
+				>
 					Browse sessions<ArrowRightIcon />
 				</Button>
 			</Card.Footer>

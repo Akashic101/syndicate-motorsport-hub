@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackSearch } from '#lib/analytics.ts';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import LocalTime from '#lib/components/LocalTime.svelte';
 	import SectionTitle from '#lib/components/SectionTitle.svelte';
@@ -48,6 +49,8 @@
 	<p class="mt-4 text-lg text-muted-foreground">
 		Weekly nights are open: no sign-up, just join the server in Content Manager and the voice chat
 		in Discord if you want to chat with the community. Championships and specials use sign-ups on <a
+			data-umami-event="join-discord"
+			data-umami-event-place="events-intro"
 			class="link"
 			href={site.discordInvite}
 			rel="external noopener"
@@ -77,6 +80,8 @@
 								</span>{/if}
 						</span>
 						{#if e.url}<a
+								data-umami-event="calendar-event-link"
+								data-umami-event-series={e.series_name}
 								class="text-sm font-semibold text-primary hover:underline"
 								href={e.url}
 								rel="external noopener"
@@ -89,7 +94,15 @@
 		{:else}
 			<p class="text-muted-foreground">
 				No races on the calendar right now. New ones are announced in
-				<a class="link" href={site.discordInvite} rel="external noopener">our Discord</a>.
+				<a
+					data-umami-event="join-discord"
+					data-umami-event-place="events-calendar"
+					class="link"
+					href={site.discordInvite}
+					rel="external noopener"
+				>
+					our Discord
+				</a>.
 			</p>
 		{/if}
 	</section>
@@ -148,6 +161,9 @@
 							</a>
 							{#if c.sign_up_url && c.status !== 'running'}
 								<a
+									data-umami-event="championship-sign-up"
+									data-umami-event-championship={c.slug}
+									data-umami-event-place="events"
 									href={c.sign_up_url}
 									rel="external noopener"
 									class="inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90"
@@ -157,6 +173,9 @@
 							{/if}
 							{#if c.info_url}
 								<a
+									data-umami-event="championship-info"
+									data-umami-event-championship={c.slug}
+									data-umami-event-place="events"
 									href={c.info_url}
 									rel="external noopener"
 									class="inline-flex min-h-11 items-center px-2 font-semibold text-primary hover:underline"
@@ -175,6 +194,8 @@
 					early registration.
 				</p>
 				<a
+					data-umami-event="join-discord"
+					data-umami-event-place="events-championships"
 					href={site.discordInvite}
 					rel="external noopener"
 					class="mt-4 inline-flex min-h-11 items-center rounded-md border border-input px-5 font-bold hover:border-primary"
@@ -199,6 +220,8 @@
 								{e.description}
 							</p>{/if}
 						{#if e.url}<a
+								data-umami-event="calendar-event-link"
+								data-umami-event-series="special"
 								href={e.url}
 								rel="external noopener"
 								class="mt-4 inline-flex font-semibold text-primary hover:underline"
@@ -223,6 +246,10 @@
 					id="archive-search"
 					type="search"
 					bind:value={archiveQuery}
+					oninput={() =>
+						trackSearch('championship-archive', () =>
+							archiveByYear.reduce((n, [, list]) => n + list.length, 0)
+						)}
 					placeholder="Search {data.archive.length} championships"
 					class="h-11 w-full rounded-md border border-input bg-card pr-3 pl-9 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
 				/>
@@ -267,6 +294,8 @@
 						</p>{/if}
 					<div class="mt-3 flex gap-4 text-sm font-semibold">
 						<a
+							data-umami-event="live-timing"
+							data-umami-event-server={s.slug}
 							class="text-primary hover:underline"
 							href="{s.base_url}/live-timing"
 							rel="external noopener"

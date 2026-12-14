@@ -96,6 +96,7 @@
 			</label>
 			<span class="flex-1"></span>
 			<button
+				data-umami-event="admin-check-refuse"
 				formaction="?/refuse"
 				class={[button, 'border hover:bg-secondary']}
 				disabled={busy || !picks.size}
@@ -103,6 +104,8 @@
 				Refuse picked
 			</button>
 			<button
+				data-umami-event="admin-check-award"
+				data-umami-event-scope="picked"
 				formaction="?/award"
 				class={[button, 'border border-primary text-primary hover:bg-primary/10']}
 				disabled={busy || !picks.size}
@@ -110,6 +113,8 @@
 				Award picked
 			</button>
 			<button
+				data-umami-event="admin-check-award"
+				data-umami-event-scope="all"
 				formaction="?/award"
 				name="all"
 				value="1"

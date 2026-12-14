@@ -2,6 +2,7 @@
 	import MapIcon from '@lucide/svelte/icons/map';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { replaceState } from '$app/navigation';
+	import { trackFilter, trackSearch } from '#lib/analytics.ts';
 	import { page } from '$app/state';
 	import EmptyRow from '#lib/components/EmptyRow.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -191,11 +192,12 @@
 			class="pl-8"
 			placeholder="Filter by circuit, layout, country or year…"
 			bind:value={q}
+			oninput={() => trackSearch('tracks', () => rows.length)}
 			aria-label="Filter tracks"
 		/>
 	</div>
 </div>
-<div class="mb-4 flex flex-wrap items-center gap-2">
+<div class="mb-4 flex flex-wrap items-center gap-2" onchange={(e) => trackFilter('tracks', e)}>
 	<NativeSelect.Root bind:value={era} size="sm" aria-label="Era">
 		{#each eras as e (e.value)}
 			<NativeSelect.Option value={e.value}>{e.label}</NativeSelect.Option>
@@ -229,7 +231,15 @@
 				{s.name}
 			</NativeSelect.Option>{/each}
 	</NativeSelect.Root>
-	{#if active}<Button variant="ghost" size="sm" onclick={reset}>Reset</Button>{/if}
+	{#if active}<Button
+			variant="ghost"
+			size="sm"
+			onclick={reset}
+			data-umami-event="filters-reset"
+			data-umami-event-place="tracks"
+		>
+			Reset
+		</Button>{/if}
 	<span class="ml-auto text-sm text-muted-foreground" aria-live="polite">
 		{number(rows.length)} layouts
 	</span>
@@ -249,6 +259,9 @@
 							? 'text-foreground'
 							: 'text-muted-foreground hover:text-foreground'}
 						onclick={() => sortBy(c.key)}
+						data-umami-event="table-sort"
+						data-umami-event-place="tracks"
+						data-umami-event-column={c.key}
 					>
 						{c.label}{sortKey === c.key ? (ascending ? ' ↑' : ' ↓') : ''}
 					</button>
@@ -314,7 +327,12 @@
 </TableCard>
 {#if rows.length > shown}
 	<div class="mt-6 flex justify-center">
-		<Button variant="outline" onclick={() => (shown += PAGE)}>
+		<Button
+			variant="outline"
+			onclick={() => (shown += PAGE)}
+			data-umami-event="show-more"
+			data-umami-event-place="tracks"
+		>
 			Show more ({number(rows.length - shown)} left)
 		</Button>
 	</div>

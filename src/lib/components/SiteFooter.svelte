@@ -15,6 +15,9 @@
 			{#each site.socials as s (s.href)}
 				<li>
 					<a
+						data-umami-event="social-link"
+						data-umami-event-network={s.label}
+						data-umami-event-place="footer"
 						href={s.href}
 						rel="external noopener"
 						class="inline-flex min-h-8 items-center hover:text-foreground"

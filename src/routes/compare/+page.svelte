@@ -113,6 +113,7 @@
 	<div class="flex gap-2">
 		<button
 			type="submit"
+			data-umami-event="compare-submit"
 			class="h-12 rounded-md bg-primary px-6 font-bold text-primary-foreground hover:bg-primary/90"
 		>
 			Compare
@@ -122,6 +123,7 @@
 				href={compareHref(data.b.guid, data.a.guid)}
 				class="grid size-12 place-items-center rounded-md border border-input hover:border-primary"
 				aria-label="Swap drivers"
+				data-umami-event="compare-swap"
 				title="Swap drivers"
 			>
 				<ArrowLeftRightIcon class="size-4" />

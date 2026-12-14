@@ -99,7 +99,12 @@
 					class="min-h-10 w-full rounded-md border bg-background px-3"
 				/>
 			</div>
-			<button class={[button, 'border hover:bg-secondary']}>Find driver</button>
+			<button
+				data-umami-event="admin-award-find-driver"
+				class={[button, 'border hover:bg-secondary']}
+			>
+				Find driver
+			</button>
 		</form>
 
 		{#if data.matches}
@@ -168,6 +173,8 @@
 									<input type="hidden" name="driver" value={d.guid} />
 									<input type="hidden" name="key" value={a.key} />
 									<button
+										data-umami-event="admin-award-revoke"
+										data-umami-event-achievement={a.key}
 										class={[button, 'border hover:bg-secondary']}
 										disabled={busy || !data.canWrite}
 									>
@@ -186,6 +193,8 @@
 									<input type="hidden" name="driver" value={d.guid} />
 									<input type="hidden" name="key" value={a.key} />
 									<button
+										data-umami-event="admin-award-give"
+										data-umami-event-achievement={a.key}
 										class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
 										disabled={busy || !data.canWrite}
 									>

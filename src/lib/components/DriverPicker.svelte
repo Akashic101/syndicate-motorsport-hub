@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { track } from '#lib/analytics.ts';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Flag from '#lib/components/Flag.svelte';
 	import { searchDrivers, type PickableDriver } from '#lib/driver-search.ts';
@@ -36,6 +37,7 @@
 	function choose(d: PickableDriver) {
 		value = d.name;
 		open = false;
+		track('driver-pick', { place: id });
 		onpick?.(d);
 	}
 

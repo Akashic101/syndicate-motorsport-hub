@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackFilter, trackSearch } from '#lib/analytics.ts';
 	import CarIcon from '@lucide/svelte/icons/car';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { replaceState } from '$app/navigation';
@@ -131,7 +132,7 @@
 	)} driven so far"
 />
 
-<div class="mb-3 flex flex-wrap items-center gap-2">
+<div class="mb-3 flex flex-wrap items-center gap-2" onchange={(e) => trackFilter('cars', e)}>
 	<div class="relative w-full max-w-sm">
 		<SearchIcon
 			class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -141,6 +142,7 @@
 			class="pl-8"
 			placeholder="Search name, brand or folder…"
 			bind:value={q}
+			oninput={() => trackSearch('cars', () => results.length)}
 			aria-label="Search cars"
 		/>
 	</div>
@@ -151,7 +153,7 @@
 	</NativeSelect.Root>
 </div>
 
-<div class="mb-4 flex flex-wrap items-center gap-2">
+<div class="mb-4 flex flex-wrap items-center gap-2" onchange={(e) => trackFilter('cars', e)}>
 	<NativeSelect.Root bind:value={category} size="sm" aria-label="Category">
 		<NativeSelect.Option value="">All categories</NativeSelect.Option>
 		{#each classOptions as [v, n] (v)}<NativeSelect.Option value={v}>
@@ -198,7 +200,15 @@
 				{s.name}
 			</NativeSelect.Option>{/each}
 	</NativeSelect.Root>
-	{#if active}<Button variant="ghost" size="sm" onclick={reset}>Reset</Button>{/if}
+	{#if active}<Button
+			variant="ghost"
+			size="sm"
+			onclick={reset}
+			data-umami-event="filters-reset"
+			data-umami-event-place="cars"
+		>
+			Reset
+		</Button>{/if}
 	<span class="ml-auto text-sm text-muted-foreground" aria-live="polite">
 		{number(results.length)} cars
 	</span>
@@ -269,7 +279,12 @@
 	</ul>
 	{#if results.length > shown}
 		<div class="mt-6 flex justify-center">
-			<Button variant="outline" onclick={() => (shown += PAGE)}>
+			<Button
+				variant="outline"
+				onclick={() => (shown += PAGE)}
+				data-umami-event="show-more"
+				data-umami-event-place="cars"
+			>
 				Show more ({number(results.length - shown)} left)
 			</Button>
 		</div>

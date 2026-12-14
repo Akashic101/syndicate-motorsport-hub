@@ -110,6 +110,8 @@
 								>
 									{c.next.title}
 								</a>{:else if c.next.url}<a
+									data-umami-event="calendar-event-link"
+									data-umami-event-place="your-corner"
 									class="hover:text-primary"
 									href={c.next.url}
 									rel="external noopener"

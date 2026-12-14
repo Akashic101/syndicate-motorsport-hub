@@ -93,6 +93,8 @@
 	<div class="flex flex-wrap gap-1" role="group" aria-label="Show">
 		{#each Object.entries(FILTERS) as [key, label] (key)}
 			<button
+				data-umami-event="admin-circuits-filter"
+				data-umami-event-filter={key}
 				type="button"
 				aria-pressed={filter === key}
 				onclick={() => (filter = key as typeof filter)}
@@ -118,6 +120,7 @@
 					<span class="min-w-0 basis-64 text-sm">
 						{#if c?.wikidata_id}
 							<a
+								data-umami-event="admin-circuit-wikidata"
 								href="https://www.wikidata.org/wiki/{c.wikidata_id}"
 								rel="external noopener"
 								target="_blank"
@@ -183,6 +186,7 @@
 					</div>
 					<div class="flex flex-wrap items-center gap-2 sm:col-span-2">
 						<button
+							data-umami-event="admin-circuit-save"
 							class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
 							disabled={busy || !data.canWrite}
 						>
@@ -190,6 +194,7 @@
 						</button>
 						{#if c?.match_source === 'manual'}
 							<button
+								data-umami-event="admin-circuit-reset"
 								formaction="?/reset"
 								class={[button, 'border hover:bg-secondary']}
 								disabled={busy || !data.canWrite}

@@ -122,6 +122,8 @@
 				<input type="hidden" name="key" value={a.key} />
 				<input type="hidden" name="hidden" value={String(!a.hidden)} />
 				<button
+					data-umami-event="admin-achievement-visibility"
+					data-umami-event-action={a.hidden ? 'show' : 'hide'}
 					class={[button, 'border hover:bg-secondary']}
 					disabled={busy !== null}
 					aria-label="{a.hidden ? 'Show' : 'Hide'} {a.name}"

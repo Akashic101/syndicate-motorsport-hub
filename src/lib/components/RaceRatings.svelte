@@ -154,6 +154,8 @@
 			<input type="hidden" name="next" value={next} />
 			<span class="flex-1">Raced in this one? Sign in to rate it.</span>
 			<button
+				data-umami-event="sign-in"
+				data-umami-event-place="race-rating"
 				class="inline-flex min-h-10 items-center rounded-md border px-4 font-bold hover:bg-secondary"
 			>
 				Sign in
@@ -176,6 +178,7 @@
 				</span>
 			</span>
 			<button
+				data-umami-event="race-rating-change"
 				type="button"
 				class="inline-flex min-h-10 items-center rounded-md border px-4 font-bold hover:bg-secondary"
 				onclick={() => (editing = true)}
@@ -284,6 +287,7 @@
 
 			<div class="flex flex-wrap gap-3">
 				<button
+					data-umami-event="race-rating-save"
 					class="inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
 					disabled={busy}
 				>
@@ -291,6 +295,7 @@
 				</button>
 				{#if rating}
 					<button
+						data-umami-event="race-rating-cancel"
 						type="button"
 						class="inline-flex min-h-11 items-center rounded-md border px-5 font-bold hover:bg-secondary"
 						onclick={() => (editing = false)}
@@ -298,6 +303,7 @@
 						Cancel
 					</button>
 					<button
+						data-umami-event="race-rating-delete"
 						formaction="?/unrate"
 						formnovalidate
 						class="ml-auto inline-flex min-h-11 items-center rounded-md px-3 text-sm font-bold text-destructive hover:underline disabled:opacity-50"

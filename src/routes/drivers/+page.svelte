@@ -3,6 +3,7 @@
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import { trackSearch } from '#lib/analytics.ts';
 	import { day, number } from '#lib/format.ts';
 	import { compareHref, driverHref, driversHref } from '#lib/links.ts';
 	import { byName, fold, initial } from '#lib/names.ts';
@@ -67,7 +68,10 @@
 			id="driver-search"
 			type="search"
 			bind:value={q}
-			oninput={() => (shown = PAGE_SIZE)}
+			oninput={() => {
+				shown = PAGE_SIZE;
+				trackSearch('drivers', () => filtered.length);
+			}}
 			placeholder="Search a driver or nation"
 			autocomplete="off"
 			class="h-14 w-full rounded-lg border border-input bg-card pr-4 pl-12 text-lg outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
@@ -80,6 +84,8 @@
 		{#each LETTERS as l (l)}
 			<li>
 				<button
+					data-umami-event="drivers-letter"
+					data-umami-event-letter={l}
 					type="button"
 					class={[
 						'grid size-9 place-items-center rounded-md text-sm font-bold',
@@ -153,6 +159,8 @@
 
 {#if filtered.length > shown}
 	<button
+		data-umami-event="show-more"
+		data-umami-event-place="drivers"
 		type="button"
 		class="mt-4 min-h-11 rounded-md border border-input px-5 font-semibold hover:border-primary"
 		onclick={() => (shown += PAGE_SIZE)}
