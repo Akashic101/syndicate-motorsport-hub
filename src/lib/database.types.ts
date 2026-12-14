@@ -608,9 +608,9 @@ export type Database = {
 					end_date: string | null;
 					id: number;
 					ignore_worst_rounds: number;
-					image_url: string | null;
 					info_url: string | null;
 					name: string;
+					poster_url: string | null;
 					round_count: number | null;
 					season: number;
 					server_id: number | null;
@@ -627,9 +627,9 @@ export type Database = {
 					end_date?: string | null;
 					id?: number;
 					ignore_worst_rounds?: number;
-					image_url?: string | null;
 					info_url?: string | null;
 					name: string;
+					poster_url?: string | null;
 					round_count?: number | null;
 					season?: number;
 					server_id?: number | null;
@@ -645,9 +645,9 @@ export type Database = {
 					end_date?: string | null;
 					id?: number;
 					ignore_worst_rounds?: number;
-					image_url?: string | null;
 					info_url?: string | null;
 					name?: string;
+					poster_url?: string | null;
 					round_count?: number | null;
 					season?: number;
 					server_id?: number | null;

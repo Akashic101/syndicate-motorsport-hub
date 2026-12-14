@@ -9,7 +9,7 @@
 	>
 		<p class="flex items-center gap-3">
 			<img src={logo} alt="" class="size-8" width="32" height="32" />
-			{site.name} · results update hourly from all servers
+			{site.name}
 		</p>
 		<ul class="flex flex-wrap gap-x-6 gap-y-2">
 			{#each site.socials as s (s.href)}

@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { adminClient, displayName } from '#lib/server/auth.ts';
 import { ICON_TYPES } from '#lib/admin-achievements.ts';
+import { POSTER_TYPES } from '#lib/posters.ts';
 
 // Helpers for the admin pages. hooks.server.ts has already checked the Mod role for every
 // /admin request, so these only do the writing.
@@ -32,4 +33,32 @@ export async function uploadIcon(key: string, file: File): Promise<string> {
 	if (err) throw new Error(`Uploading the icon failed: ${err.message}`);
 	const { data } = db.storage.from('achievements').getPublicUrl(path);
 	return `${data.publicUrl}?v=${Date.now().toString(36)}`;
+}
+
+/**
+ * Uploads a championship poster (already checked with posterProblem) and returns its public
+ * URL. Other formats of the same poster are removed, so one championship keeps one file.
+ */
+export async function uploadPoster(championshipId: number, file: File): Promise<string> {
+	const db = writer();
+	const ext = POSTER_TYPES[file.type as keyof typeof POSTER_TYPES];
+	const path = `${championshipId}.${ext}`;
+	const { error: err } = await db.storage
+		.from('posters')
+		.upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: true });
+	if (err) throw new Error(`Uploading the poster failed: ${err.message}`);
+	await removePoster(championshipId, path);
+	const { data } = db.storage.from('posters').getPublicUrl(path);
+	return `${data.publicUrl}?v=${Date.now().toString(36)}`;
+}
+
+/** Deletes a championship's poster files, except `keep` (failures here don't matter). */
+export async function removePoster(championshipId: number, keep?: string): Promise<void> {
+	const paths = Object.values(POSTER_TYPES)
+		.map((ext) => `${championshipId}.${ext}`)
+		.filter((p) => p !== keep);
+	await writer()
+		.storage.from('posters')
+		.remove(paths)
+		.catch(() => undefined);
 }

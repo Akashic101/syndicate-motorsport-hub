@@ -12,12 +12,13 @@
 
 	let busy = $state(false);
 	let query = $state('');
-	let filter = $state<'all' | 'review' | 'none' | 'no-link'>('all');
+	let filter = $state<'all' | 'review' | 'none' | 'fictional' | 'no-link'>('all');
 
 	const FILTERS = {
 		all: 'All',
 		review: 'Matched automatically',
 		none: 'No circuit',
+		fictional: 'Fictional',
 		'no-link': 'No racingcircuits.info link'
 	} as const;
 
@@ -28,7 +29,10 @@
 				return false;
 			const c = t.circuit;
 			if (filter === 'review') return c?.match_source === 'auto' && !!c.wikidata_id;
-			if (filter === 'none') return !c?.wikidata_id;
+			// A folder marked fictional by hand has no circuit on purpose: it isn't left to do.
+			const fictional = c?.match_source === 'manual' && !c.wikidata_id;
+			if (filter === 'none') return !c?.wikidata_id && !fictional;
+			if (filter === 'fictional') return fictional;
 			if (filter === 'no-link') return !!c?.wikidata_id && !c.racingcircuits_url;
 			return true;
 		});

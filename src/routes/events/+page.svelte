@@ -46,8 +46,12 @@
 	<p class="eyebrow text-primary">Events &amp; leagues</p>
 	<h1 class="mt-3 display text-4xl sm:text-5xl">Find your grid</h1>
 	<p class="mt-4 text-lg text-muted-foreground">
-		Weekly nights are open: no sign-up, just join the server in Content Manager. Championships and
-		specials use sign-ups on <a class="link" href={site.discordInvite} rel="external noopener">
+		Weekly nights are open: no sign-up, just join the server in Content Manager and the voice chat
+		in Discord if you want to chat with the community. Championships and specials use sign-ups on <a
+			class="link"
+			href={site.discordInvite}
+			rel="external noopener"
+		>
 			Discord
 		</a>.
 	</p>

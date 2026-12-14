@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 		supabase
 			.from('championships')
 			.select(
-				'id, slug, name, season, description, status, start_date, end_date, round_count, sign_up_url, info_url, image_url'
+				'id, slug, name, season, description, status, start_date, end_date, round_count, sign_up_url, info_url, poster_url'
 			)
 			.order('start_date', { ascending: false, nullsFirst: true }),
 		supabase.from('servers').select('slug, name, base_url, remote_title').order('sort_order')

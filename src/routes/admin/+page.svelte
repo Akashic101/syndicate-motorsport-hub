@@ -1,8 +1,9 @@
 <script lang="ts">
+	import FlagIcon from '@lucide/svelte/icons/flag';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { adminAchievementsHref, adminCircuitsHref } from '#lib/links.ts';
+	import { adminAchievementsHref, adminChampionshipsHref, adminCircuitsHref } from '#lib/links.ts';
 </script>
 
 <svelte:head>
@@ -37,6 +38,20 @@
 				<span class="block font-bold">Circuits</span>
 				<span class="text-sm text-muted-foreground">
 					Which real circuit each track is based on; links to Wikipedia and racingcircuits.info.
+				</span>
+			</span>
+		</a>
+	</li>
+	<li>
+		<a
+			href={adminChampionshipsHref()}
+			class="flex h-full gap-4 rounded-lg border bg-card p-5 hover:border-primary"
+		>
+			<FlagIcon class="size-6 shrink-0 text-primary" />
+			<span>
+				<span class="block font-bold">Championships</span>
+				<span class="text-sm text-muted-foreground">
+					Upload the poster of a championship or special event.
 				</span>
 			</span>
 		</a>

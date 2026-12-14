@@ -56,53 +56,76 @@
 	<ArrowLeftIcon class="size-3.5" />Events &amp; leagues
 </a>
 
-<header class="mb-12 max-w-3xl">
-	<p class="eyebrow text-primary">
-		{STATUS[c.status as keyof typeof STATUS] ?? c.status}{#if c.season > 1}
-			· season {c.season}{/if}
-	</p>
-	<h1 class="mt-3 display text-4xl sm:text-5xl">{c.name}</h1>
-	<p class="mt-3 text-muted-foreground">
-		{#if c.start_date}{day(c.start_date)}{#if c.end_date}
-				– {day(c.end_date)}{/if} ·
-		{/if}{data.rounds.length || c.round_count || 0} rounds{#if raced.length < data.rounds.length}
-			({raced.length} raced){/if}{#if multi}
-			· {data.classes.length} classes{/if}
-	</p>
-	{#if champion}
-		<p class="mt-4 text-lg">
-			Champion{multi ? ` (${cls?.name})` : ''}:
-			{#if isSteamId(champion.driver_guid)}<a
-					class="font-bold text-primary hover:underline"
-					href={driverHref(champion.driver_guid)}
-				>
-					{champion.driver_name}
-				</a>{:else}<strong class="text-primary">{champion.driver_name}</strong>{/if}
-			with {fmt(champion.points)} points
-		</p>
+<!-- The poster is always upright: beside the title on small screens, atop the sidebar on wide ones. -->
+{#snippet poster(cls: string)}
+	{#if c.poster_url}
+		<a
+			href={c.poster_url}
+			target="_blank"
+			rel="external noopener"
+			class={cls}
+			title="Open the full poster"
+		>
+			<img
+				src={c.poster_url}
+				alt="Poster of {c.name}"
+				loading="lazy"
+				class="h-auto w-full rounded-lg border shadow-sm"
+			/>
+		</a>
 	{/if}
-	{#if c.description}<p class="mt-4 text-lg text-muted-foreground">{c.description}</p>{/if}
-	<div class="mt-6 flex flex-wrap gap-3">
-		{#if c.sign_up_url && c.status !== 'finished' && c.status !== 'running'}
-			<a
-				href={c.sign_up_url}
-				rel="external noopener"
-				class="inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90"
-			>
-				Sign up
-			</a>
+{/snippet}
+
+<div class={['mb-12', c.poster_url && 'grid gap-8 sm:grid-cols-[minmax(0,1fr)_12rem] lg:block']}>
+	<header class="max-w-3xl">
+		<p class="eyebrow text-primary">
+			{STATUS[c.status as keyof typeof STATUS] ?? c.status}{#if c.season > 1}
+				· season {c.season}{/if}
+		</p>
+		<h1 class="mt-3 display text-4xl sm:text-5xl">{c.name}</h1>
+		<p class="mt-3 text-muted-foreground">
+			{#if c.start_date}{day(c.start_date)}{#if c.end_date}
+					– {day(c.end_date)}{/if} ·
+			{/if}{data.rounds.length || c.round_count || 0} rounds{#if raced.length < data.rounds.length}
+				({raced.length} raced){/if}{#if multi}
+				· {data.classes.length} classes{/if}
+		</p>
+		{#if champion}
+			<p class="mt-4 text-lg">
+				Champion{multi ? ` (${cls?.name})` : ''}:
+				{#if isSteamId(champion.driver_guid)}<a
+						class="font-bold text-primary hover:underline"
+						href={driverHref(champion.driver_guid)}
+					>
+						{champion.driver_name}
+					</a>{:else}<strong class="text-primary">{champion.driver_name}</strong>{/if}
+				with {fmt(champion.points)} points
+			</p>
 		{/if}
-		{#if c.info_url}
-			<a
-				href={c.info_url}
-				rel="external noopener"
-				class="inline-flex min-h-11 items-center rounded-md border border-input px-5 font-bold hover:border-primary"
-			>
-				Rules &amp; info
-			</a>
-		{/if}
-	</div>
-</header>
+		{#if c.description}<p class="mt-4 text-lg text-muted-foreground">{c.description}</p>{/if}
+		<div class="mt-6 flex flex-wrap gap-3">
+			{#if c.sign_up_url && c.status !== 'finished' && c.status !== 'running'}
+				<a
+					href={c.sign_up_url}
+					rel="external noopener"
+					class="inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90"
+				>
+					Sign up
+				</a>
+			{/if}
+			{#if c.info_url}
+				<a
+					href={c.info_url}
+					rel="external noopener"
+					class="inline-flex min-h-11 items-center rounded-md border border-input px-5 font-bold hover:border-primary"
+				>
+					Rules &amp; info
+				</a>
+			{/if}
+		</div>
+	</header>
+	{@render poster('w-56 justify-self-start sm:w-full lg:hidden')}
+</div>
 
 {#if multi}
 	<div role="group" aria-label="Class" class="mb-8 flex flex-wrap gap-2">
@@ -319,6 +342,7 @@
 	</div>
 
 	<aside class="space-y-6">
+		{@render poster('hidden lg:block')}
 		{#if rules.length}
 			<section aria-labelledby="scoring" class="rounded-lg border bg-card p-5">
 				<h2 id="scoring" class="eyebrow">How points work{multi ? ` · ${cls?.name}` : ''}</h2>
