@@ -20,13 +20,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
       - name: Scrape all enabled servers
-        run: npm run scrape -- ${{ inputs.full && '--full' || '' }}
+        run: bun run scrape ${{ inputs.full && '--full' || '' }}
         env:
           # Supabase "Session pooler" connection string (GitHub runners have no IPv6).
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -34,14 +33,14 @@ jobs:
         if: ${{ !cancelled() }}
         # After the scrape, so new race sessions exist to link to. Finished championships
         # are only downloaded again when Server Manager's list shows a change.
-        run: npm run sync:championships -- ${{ inputs.full && '--full' || '' }}
+        run: bun run sync:championships ${{ inputs.full && '--full' || '' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - name: Mirror ratings and achievements from the old project (read only)
         if: ${{ !cancelled() }}
         run: |
           if [ -z "$DISCORD_DATABASE_URL" ]; then echo "DISCORD_DATABASE_URL not set, skipped"; exit 0; fi
-          npm run sync:legacy
+          bun run sync:legacy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           # Old project; the sync only reads from it, inside read-only transactions.
@@ -53,7 +52,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ -z "$DISCORD_BOT_TOKEN" ]; then echo "DISCORD_BOT_TOKEN not set, skipped"; exit 0; fi
-          npm run sync:calendar
+          bun run sync:calendar
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           # A bot that is a member of the server; it only reads the scheduled events.

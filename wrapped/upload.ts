@@ -1,8 +1,8 @@
 /**
  * Uploads generated Wrapped cards to Supabase Storage.
  *
- *   npm run wrapped:upload                 upload everything in .cache/wrapped/out/<year>
- *   npm run wrapped:upload -- --dry-run    show what would change, upload nothing
+ *   bun run wrapped:upload                 upload everything in .cache/wrapped/out/<year>
+ *   bun run wrapped:upload --dry-run    show what would change, upload nothing
  *
  * Layout in the bucket (default "wrapped"):
  *   <year>/index.json                 every driver: guid, name, discordId, version, files
@@ -187,7 +187,7 @@ async function pool<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>)
 }
 
 async function main() {
-	if (!existsSync(root)) throw new Error(`${root} not found: generate first (npm run wrapped)`);
+	if (!existsSync(root)) throw new Error(`${root} not found: generate first (bun run wrapped)`);
 	const guids = readdirSync(root).filter(
 		(g) => /^\d{17}$/.test(g) && existsSync(join(root, g, 'stats.json'))
 	);

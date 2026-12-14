@@ -1,12 +1,12 @@
 /**
  * Scrapes every enabled server's results list, downloads new result files and imports them.
  *
- *   npm run scrape                     # new sessions on all enabled servers
- *   npm run scrape -- --full           # walk every list page instead of stopping at known sessions
- *   npm run scrape -- --server server-1 --server vilez
- *   npm run scrape -- --cache-dir .cache/results   # keep downloaded files on disk and reuse them
- *   npm run scrape -- --reimport       # delete all imported sessions and import everything again
- *   npm run scrape -- --tracks-only    # only re-infer track names, years and layouts
+ *   bun run scrape                     # new sessions on all enabled servers
+ *   bun run scrape --full           # walk every list page instead of stopping at known sessions
+ *   bun run scrape --server server-1 --server vilez
+ *   bun run scrape --cache-dir .cache/results   # keep downloaded files on disk and reuse them
+ *   bun run scrape --reimport       # delete all imported sessions and import everything again
+ *   bun run scrape --tracks-only    # only re-infer track names, years and layouts
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

@@ -1,8 +1,8 @@
 /**
  * Copies the Discord server's scheduled events (created by sesh) into calendar_events.
  *
- *   npm run sync:calendar               sync
- *   npm run sync:calendar -- --dry-run  fetch and report, write nothing
+ *   bun run sync:calendar               sync
+ *   bun run sync:calendar --dry-run  fetch and report, write nothing
  *
  * Needs DATABASE_URL, DISCORD_BOT_TOKEN (a bot that is a member of the server) and
  * DISCORD_GUILD_ID. Events are keyed by their Discord id, so renamed or moved events update

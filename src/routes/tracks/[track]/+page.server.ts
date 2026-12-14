@@ -1,4 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
+import { modPageUrl } from '#lib/downloads.ts';
 import { must, servers } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
 import type { PageServerLoad } from './$types';
@@ -120,7 +121,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		servers: serverList,
 		stats: trackStats,
 		layouts: allLayouts,
-		content: info,
+		content: info && { ...info, download_url: modPageUrl(info.download_url) },
 		cars: carList,
 		leaderboard: leaderboard.map((l) => ({
 			...l,

@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { modPageUrl } from '#lib/downloads.ts';
 import { must, servers } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
 import type { PageServerLoad } from './$types';
@@ -52,7 +53,7 @@ export const load: PageServerLoad = async ({ params }) => {
 
 	return {
 		model,
-		car: row,
+		car: row && { ...row, download_url: modPageUrl(row.download_url) },
 		trackRecords,
 		recent: must(recent).map((s) => ({
 			id: s.id,

@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { accountHref } from '#lib/links.ts';
+import { settingsHref } from '#lib/links.ts';
 import { adminClient } from '#lib/server/auth.ts';
 import { STATE_COOKIE, STEAM_OPENID, steamLoginUrl } from '#lib/server/steam.ts';
 import type { RequestHandler } from './$types';
@@ -7,9 +7,9 @@ import type { RequestHandler } from './$types';
 /** Sends a signed-in, not yet linked visitor to Steam to prove which Steam account is theirs. */
 export const POST: RequestHandler = async ({ url, locals, cookies }) => {
 	const session = await locals.session();
-	if (!session) redirect(303, accountHref());
-	if (session.account?.steam_guid) redirect(303, accountHref());
-	if (!adminClient()) redirect(303, accountHref({ error: 'steam-off' }));
+	if (!session) redirect(303, settingsHref());
+	if (session.account?.steam_guid) redirect(303, settingsHref());
+	if (!adminClient()) redirect(303, settingsHref({ error: 'steam-off' }));
 
 	// Ties Steam's answer to this browser and this attempt.
 	const state = crypto.randomUUID();

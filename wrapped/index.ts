@@ -1,8 +1,8 @@
 /**
  * Generates "Syndicate Wrapped" cards per driver.
  *
- *   npm run wrapped -- --driver Akashic            one driver (name or Steam GUID)
- *   npm run wrapped                                every driver who drove in the period
+ *   bun run wrapped --driver Akashic            one driver (name or Steam GUID)
+ *   bun run wrapped                                every driver who drove in the period
  *   options: --year 2026 --until 2026-12-14 --out .cache/wrapped/out --stats-only
  *
  * Reads DATABASE_URL (results) and DISCORD_DATABASE_URL (Discord project, read-only).

@@ -978,35 +978,50 @@ export type Database = {
 			};
 			driver_settings: {
 				Row: {
+					bio: string | null;
+					bluesky: string | null;
 					display_name: string | null;
 					list_as_supporter: boolean;
 					nation: string | null;
 					pinned_achievements: string[];
 					profile_public: boolean;
+					show_steam: boolean;
 					steam_guid: string;
+					twitch: string | null;
 					updated_at: string;
 					wrapped_shared: boolean;
+					youtube: string | null;
 				};
 				ComputedFields: never;
 				Insert: {
+					bio?: string | null;
+					bluesky?: string | null;
 					display_name?: string | null;
 					list_as_supporter?: boolean;
 					nation?: string | null;
 					pinned_achievements?: string[];
 					profile_public?: boolean;
+					show_steam?: boolean;
 					steam_guid: string;
+					twitch?: string | null;
 					updated_at?: string;
 					wrapped_shared?: boolean;
+					youtube?: string | null;
 				};
 				Update: {
+					bio?: string | null;
+					bluesky?: string | null;
 					display_name?: string | null;
 					list_as_supporter?: boolean;
 					nation?: string | null;
 					pinned_achievements?: string[];
 					profile_public?: boolean;
+					show_steam?: boolean;
 					steam_guid?: string;
+					twitch?: string | null;
 					updated_at?: string;
 					wrapped_shared?: boolean;
+					youtube?: string | null;
 				};
 				Relationships: [];
 			};

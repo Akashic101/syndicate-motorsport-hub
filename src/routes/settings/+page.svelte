@@ -1,0 +1,287 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import { day } from '#lib/format.ts';
+	import { driverHref } from '#lib/links.ts';
+	import { site } from '#lib/site.ts';
+	import { BIO_MAX, SOCIALS } from '#lib/socials.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+
+	let saving = $state(false);
+	// What was sent comes back when saving fails, so nothing typed is lost.
+	const values = $derived(
+		form && 'values' in form && form.values
+			? form.values
+			: {
+					bio: data.profile?.bio ?? '',
+					youtube: data.profile?.youtube ?? '',
+					twitch: data.profile?.twitch ?? '',
+					bluesky: data.profile?.bluesky ?? '',
+					showSteam: data.profile?.showSteam ?? false
+				}
+	);
+	const fieldErrors = $derived<Record<string, string>>(
+		(form && 'errors' in form && form.errors) || {}
+	);
+	// Follows what's saved, and is overwritten while typing (for the character count).
+	let bio = $derived(values.bio);
+
+	const errors: Record<string, string> = {
+		discord: "Signing in with Discord didn't work. Please try again.",
+		access_denied: 'Signing in with Discord was cancelled.',
+		'signed-out': 'You were signed out while linking Steam. Sign in and try again.',
+		'no-account':
+			"Your account isn't set up yet. Sign out and in again; if that doesn't help, tell us on Discord.",
+		'steam-off': "Linking Steam isn't switched on yet. Please try again later.",
+		'steam-expired': 'That Steam sign-in took too long or came from another tab. Please try again.',
+		'steam-cancelled': 'Linking Steam was cancelled.',
+		steam: "Steam couldn't confirm the sign-in. Please try again.",
+		'steam-down': "Steam didn't answer. Please try again in a few minutes.",
+		'steam-taken':
+			'That Steam account is already linked to another Discord account. If it is yours, ask an admin on Discord.',
+		'steam-save': 'Steam confirmed it, but saving the link failed. Please try again.'
+	};
+
+	const error = $derived.by(() => {
+		const code = page.url.searchParams.get('error');
+		return code ? (errors[code] ?? errors.discord) : null;
+	});
+	const linked = $derived(page.url.searchParams.has('linked'));
+
+	const linkedVia: Record<string, string> = {
+		steam_openid: 'signed in with Steam',
+		legacy: 'carried over from the old site',
+		admin: 'set by an admin'
+	};
+
+	const field =
+		'w-full rounded-md border border-input bg-background px-3 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive';
+	const button =
+		'inline-flex min-h-11 items-center justify-center rounded-md px-5 font-bold disabled:cursor-not-allowed disabled:opacity-50';
+</script>
+
+<svelte:head>
+	<title>{data.signedIn ? 'Settings' : 'Sign in'} · Syndicate Motorsport</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<div class="mx-auto max-w-2xl">
+	<p class="eyebrow text-primary">Settings</p>
+	<h1 class="mt-3 display text-4xl sm:text-5xl">{data.signedIn ? 'Settings' : 'Sign in'}</h1>
+
+	{#if error}
+		<p
+			role="alert"
+			class="mt-6 flex gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4"
+		>
+			<CircleAlertIcon class="mt-0.5 size-5 shrink-0 text-destructive" />{error}
+		</p>
+	{:else if linked}
+		<p role="status" class="mt-6 flex gap-3 rounded-lg border border-primary/50 bg-primary/10 p-4">
+			<CircleCheckIcon class="mt-0.5 size-5 shrink-0 text-primary" />Steam is linked. Your results
+			are now yours.
+		</p>
+	{/if}
+
+	{#if !data.signedIn}
+		<p class="mt-4 text-lg text-muted-foreground">
+			Sign in with the Discord account you use on our server. Then link your Steam account once, so
+			the site knows which results are yours.
+		</p>
+		<form method="POST" action={resolve('/auth/discord')} class="mt-8">
+			<!-- /auth/discord only follows same-site paths (safeNext). -->
+			<input
+				type="hidden"
+				name="next"
+				value={page.url.searchParams.get('next') ?? resolve('/settings')}
+			/>
+			<button class={[button, 'bg-[#5865F2] text-white hover:bg-[#4752c4]']}>
+				Sign in with Discord
+			</button>
+		</form>
+		<p class="mt-4 text-sm text-muted-foreground">
+			Not on our Discord yet?
+			<a href={site.discordInvite} rel="external noopener" class="text-primary hover:underline">
+				Join the grid
+			</a>
+		</p>
+	{:else}
+		<section aria-labelledby="discord" class="mt-8 rounded-lg border bg-card p-6">
+			<h2 id="discord" class="eyebrow text-muted-foreground">Discord</h2>
+			<div class="mt-4 flex flex-wrap items-center gap-4">
+				{#if data.avatarUrl}
+					<img src={data.avatarUrl} alt="" class="size-12 rounded-full" width="48" height="48" />
+				{/if}
+				<p class="flex-1 text-lg font-bold">{data.name}</p>
+				<form method="POST" action={resolve('/auth/signout')}>
+					<button class={[button, 'border border-input hover:border-primary']}>Sign out</button>
+				</form>
+			</div>
+		</section>
+
+		<section aria-labelledby="steam" class="mt-4 rounded-lg border bg-card p-6">
+			<h2 id="steam" class="eyebrow text-muted-foreground">Steam</h2>
+			{#if data.steam}
+				<p class="mt-4 text-lg">
+					Linked to
+					<a
+						href="https://steamcommunity.com/profiles/{data.steam.guid}"
+						rel="external noopener"
+						class="font-bold text-primary hover:underline"
+					>
+						{data.steam.driverName ?? data.steam.guid}
+					</a>
+				</p>
+				<p class="mt-1 text-sm text-muted-foreground">
+					{linkedVia[data.steam.source ?? ''] ?? 'Linked'}{#if data.steam.linkedAt}
+						· {day(data.steam.linkedAt)}{/if}. Wrong account? A link can only be changed by an
+					admin, so ask on Discord.
+				</p>
+			{:else}
+				<p class="mt-4">
+					Link your Steam account once. It's how the site knows which results, Wrapped and settings
+					are yours.
+				</p>
+				<p class="mt-2 text-sm text-muted-foreground">
+					You sign in on Steam's own page. Steam only tells us your Steam ID; we never see your
+					password.
+				</p>
+				<form method="POST" action={resolve('/auth/steam')} class="mt-6">
+					<button
+						class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
+						disabled={!data.canLinkSteam || !data.hasAccount}
+					>
+						Link Steam account
+					</button>
+				</form>
+				{#if !data.canLinkSteam}
+					<p class="mt-2 text-sm text-muted-foreground">Linking Steam isn't switched on yet.</p>
+				{/if}
+			{/if}
+		</section>
+
+		{#if data.steam && data.profile}
+			<section aria-labelledby="profile" class="mt-4 rounded-lg border bg-card p-6">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<h2 id="profile" class="eyebrow text-muted-foreground">Public profile</h2>
+					<a href={driverHref(data.steam.guid)} class="text-sm font-semibold link">
+						View your profile
+					</a>
+				</div>
+				<p class="mt-4 text-sm text-muted-foreground">
+					Shown on your driver page to everyone who visits it. Leave a field empty to hide it.
+				</p>
+				<form
+					method="POST"
+					action="?/profile"
+					class="mt-6 grid gap-5"
+					use:enhance={() => {
+						saving = true;
+						return async ({ update }) => {
+							await update({ reset: false });
+							saving = false;
+						};
+					}}
+				>
+					<div>
+						<label for="bio" class="font-bold">About you</label>
+						<textarea
+							id="bio"
+							name="bio"
+							rows="4"
+							maxlength={BIO_MAX}
+							bind:value={bio}
+							placeholder="Where you race from, your favourite car, what you're chasing this season…"
+							aria-invalid={!!fieldErrors.bio}
+							aria-describedby="bio-hint"
+							class={[field, 'mt-2 min-h-28 resize-y py-2.5']}></textarea>
+						<p id="bio-hint" class="mt-1 text-right text-sm text-muted-foreground num">
+							{bio.length} / {BIO_MAX}
+						</p>
+						{#if fieldErrors.bio}<p class="text-sm text-destructive">{fieldErrors.bio}</p>{/if}
+					</div>
+
+					{#each SOCIALS as s (s.key)}
+						<div>
+							<label for={s.key} class="font-bold">{s.label}</label>
+							<input
+								id={s.key}
+								name={s.key}
+								value={values[s.key]}
+								placeholder={s.placeholder}
+								autocomplete="off"
+								autocapitalize="off"
+								spellcheck="false"
+								aria-invalid={!!fieldErrors[s.key]}
+								aria-describedby={fieldErrors[s.key] ? `${s.key}-error` : undefined}
+								class={[field, 'mt-2 min-h-11']}
+							/>
+							{#if fieldErrors[s.key]}
+								<p id="{s.key}-error" class="mt-1 text-sm text-destructive">
+									{fieldErrors[s.key]}
+								</p>
+							{/if}
+						</div>
+					{/each}
+					<p class="-mt-2 text-sm text-muted-foreground">
+						A handle or a link to your page both work.
+					</p>
+
+					<label class="flex cursor-pointer items-start gap-4">
+						<input
+							type="checkbox"
+							name="show_steam"
+							checked={values.showSteam}
+							class="peer sr-only"
+						/>
+						<span
+							aria-hidden="true"
+							class="relative mt-0.5 h-7 w-12 shrink-0 rounded-full bg-secondary transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
+						></span>
+						<span>
+							<strong class="block">Show my Steam profile</strong>
+							<span class="text-sm text-muted-foreground">
+								Links to the Steam account linked above.
+							</span>
+						</span>
+					</label>
+
+					<div class="flex flex-wrap items-center gap-4">
+						<button
+							class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
+							disabled={saving}
+						>
+							{saving ? 'Saving…' : 'Save profile'}
+						</button>
+						{#if form && 'saved' in form && form.saved}
+							<p role="status" class="flex items-center gap-2 text-primary">
+								<CircleCheckIcon class="size-5" />Saved
+							</p>
+						{:else if form && 'error' in form && form.error}
+							<p role="alert" class="flex items-center gap-2 text-destructive">
+								<CircleAlertIcon class="size-5 shrink-0" />{form.error}
+							</p>
+						{:else if Object.keys(fieldErrors).length}
+							<p role="alert" class="flex items-center gap-2 text-destructive">
+								<CircleAlertIcon class="size-5 shrink-0" />Check the fields marked above.
+							</p>
+						{/if}
+					</div>
+				</form>
+			</section>
+		{:else if !data.steam}
+			<section aria-labelledby="profile" class="mt-4 rounded-lg border bg-card p-6">
+				<h2 id="profile" class="eyebrow text-muted-foreground">Public profile</h2>
+				<p class="mt-4 text-muted-foreground">
+					Link Steam first. Then you can add a few words about yourself and your YouTube, Twitch,
+					Bluesky and Steam to your driver page.
+				</p>
+			</section>
+		{/if}
+	{/if}
+</div>

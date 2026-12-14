@@ -66,9 +66,9 @@ export function compareHref(a?: string | null, b?: string | null): ResolvedPathn
 	return resolve(`/compare${query({ a, b })}` as `/compare?${string}`);
 }
 
-/** Sign-in state, Discord and the Steam link. */
-export function accountHref(params: Params = {}): ResolvedPathname {
-	return resolve(`/account${query(params)}` as `/account?${string}`);
+/** Sign-in, Discord, the Steam link and the driver's public profile. */
+export function settingsHref(params: Params = {}): ResolvedPathname {
+	return resolve(`/settings${query(params)}` as `/settings?${string}`);
 }
 
 /** The visitor's own Wrapped (sign-in decides whose). */

@@ -7,7 +7,7 @@
 	import StarIcon from '@lucide/svelte/icons/star';
 	import { getCarNames } from '#lib/cars.ts';
 	import { day } from '#lib/format.ts';
-	import { accountHref, carHref, driverHref, myRatingHref } from '#lib/links.ts';
+	import { settingsHref, carHref, driverHref, myRatingHref } from '#lib/links.ts';
 	import {
 		COMMENT_MAX,
 		CRITERIA,
@@ -161,7 +161,7 @@
 		</form>
 	{:else if mine?.state === 'no-steam'}
 		<p class="mt-4 rounded-lg border bg-card p-4">
-			Raced in this one? <a class="font-semibold link" href={accountHref()}>
+			Raced in this one? <a class="font-semibold link" href={settingsHref()}>
 				Link your Steam account
 			</a>
 			to rate it.

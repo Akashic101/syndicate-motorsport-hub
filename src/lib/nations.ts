@@ -1,4 +1,6 @@
-import { alpha3ToAlpha2, isValid } from 'i18n-iso-countries';
+import countries from 'i18n-iso-countries';
+
+const { alpha3ToAlpha2, isValid } = countries;
 
 /** Assetto Corsa's nation codes are mostly ISO 3166 alpha-3, plus the UK home nations. */
 const HOME_NATIONS: Record<string, { flag: string; name: string }> = {

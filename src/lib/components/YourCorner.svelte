@@ -5,7 +5,7 @@
 	import LocalTime from '#lib/components/LocalTime.svelte';
 	import { ordinal, type Corner } from '#lib/corner.ts';
 	import { day } from '#lib/format.ts';
-	import { accountHref, championshipHref, driverHref, sessionHref } from '#lib/links.ts';
+	import { settingsHref, championshipHref, driverHref, sessionHref } from '#lib/links.ts';
 	import { getTrackNames } from '#lib/tracks.ts';
 
 	/** "Your corner": the signed-in driver's latest race, championships and next race. */
@@ -14,7 +14,7 @@
 
 	let corner = $state<Corner | null>(null);
 	onMount(() => {
-		void fetch(resolve('/account/summary'), { cache: 'no-store' })
+		void fetch(resolve('/settings/summary'), { cache: 'no-store' })
 			.then((r) => (r.ok ? (r.json() as Promise<Corner>) : null))
 			.then((c) => (corner = c))
 			.catch(() => undefined);
@@ -38,7 +38,7 @@
 					Link your Steam account to see your races, championships and achievements here.
 				</span>
 				<a
-					href={accountHref()}
+					href={settingsHref()}
 					class="inline-flex min-h-10 items-center rounded-md bg-primary px-4 font-bold text-primary-foreground hover:bg-primary/90"
 				>
 					Link Steam

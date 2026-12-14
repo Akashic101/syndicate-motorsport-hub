@@ -4,9 +4,9 @@
  * maps to WebP, uploads them to the public "content" storage bucket and saves everything in
  * public.content_cars / public.content_tracks.
  *
- *   npm run scrape:content                    everything
- *   npm run scrape:content -- --no-images     data only
- *   npm run scrape:content -- --only cars --limit 20
+ *   bun run scrape:content                    everything
+ *   bun run scrape:content --no-images     data only
+ *   bun run scrape:content --only cars --limit 20
  *
  * Images are only downloaded again when the server's copy changed (ETag, If-None-Match).
  * Needs DATABASE_URL, SUPABASE_URL and SCRAPER_SUPABASE_SERVICE_ROLE_KEY.

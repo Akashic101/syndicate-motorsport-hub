@@ -2,10 +2,10 @@
  * Copies championships from every enabled server's Server Manager: classes and points, rounds,
  * entrants, results and standings (scored like Server Manager does, see championship-score.ts).
  *
- *   npm run sync:championships               championships that changed since the last run
- *   npm run sync:championships -- --full     download every championship again
- *   npm run sync:championships -- --check    also compare with Server Manager's own standings page
- *   npm run sync:championships -- --dry-run  score and report, write nothing
+ *   bun run sync:championships               championships that changed since the last run
+ *   bun run sync:championships --full     download every championship again
+ *   bun run sync:championships --check    also compare with Server Manager's own standings page
+ *   bun run sync:championships --dry-run  score and report, write nothing
  *
  * A championship that isn't in the database yet is created (name from Server Manager; edit it
  * in the table editor). Championships without any result (templates, sign-ups) are skipped, as

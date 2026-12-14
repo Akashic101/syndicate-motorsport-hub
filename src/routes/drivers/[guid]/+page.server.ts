@@ -3,6 +3,7 @@ import { driverBestLaps, driverRaces, must } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
 import { achievementTiles, showcase } from '#lib/achievements.ts';
 import { careerSummary, seasons, topCounts } from '#lib/career.ts';
+import { profileLinks } from '#lib/socials.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, setHeaders }) => {
@@ -10,7 +11,9 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		supabase.from('driver_stats').select('*').eq('guid', params.guid).maybeSingle(),
 		supabase
 			.from('driver_settings')
-			.select('display_name, nation, profile_public, pinned_achievements, wrapped_shared')
+			.select(
+				'display_name, nation, profile_public, pinned_achievements, wrapped_shared, bio, youtube, twitch, bluesky, show_steam'
+			)
 			.eq('steam_guid', params.guid)
 			.maybeSingle()
 	]);
@@ -106,6 +109,8 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		rating: must(rating),
 		achievements: tiles,
 		showcase: showcase(tiles, settings.data?.pinned_achievements ?? []),
-		wrappedShared: settings.data?.wrapped_shared ?? false
+		wrappedShared: settings.data?.wrapped_shared ?? false,
+		bio: settings.data?.bio ?? null,
+		links: profileLinks(settings.data, params.guid)
 	};
 };

@@ -3,7 +3,7 @@
  * scraping again: content_cars, content_tracks and content_images (so later scrapes on the
  * target skip unchanged images). Then fills track names and refreshes the statistics.
  *
- *   SOURCE_DATABASE_URL=… DATABASE_URL=… npx tsx scraper/content-copy.ts
+ *   SOURCE_DATABASE_URL=… DATABASE_URL=… bun scraper/content-copy.ts
  */
 import { connect, refreshStats, syncTrackInfo } from './db.ts';
 

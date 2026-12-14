@@ -22,7 +22,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const current = await event.locals.session();
 		if (!current) {
 			const next = event.url.pathname + event.url.search;
-			redirect(303, `/account?next=${encodeURIComponent(next)}`);
+			redirect(303, `/settings?next=${encodeURIComponent(next)}`);
 		}
 		let mod: boolean;
 		try {

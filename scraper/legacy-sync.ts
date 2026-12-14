@@ -1,11 +1,11 @@
 /**
  * Copies ratings and achievements from the old Supabase project into this one.
  *
- *   npm run sync:legacy                    copy, then award automatic achievements
- *   npm run sync:legacy -- --dry-run       read everything, write nothing, report what would change
- *   npm run sync:legacy -- --championships also import championships (once; existing ones are kept)
- *   npm run sync:legacy -- --skip-icons    don't upload achievement icons (no storage key needed)
- *   npm run sync:legacy -- --no-award      copy only; leave automatic achievements to the next run
+ *   bun run sync:legacy                    copy, then award automatic achievements
+ *   bun run sync:legacy --dry-run       read everything, write nothing, report what would change
+ *   bun run sync:legacy --championships also import championships (once; existing ones are kept)
+ *   bun run sync:legacy --skip-icons    don't upload achievement icons (no storage key needed)
+ *   bun run sync:legacy --no-award      copy only; leave automatic achievements to the next run
  *
  * The old project is only ever read, inside read-only transactions: nothing there is changed or
  * deleted. ELO and safety rating are calculated elsewhere and written to the old project, so this

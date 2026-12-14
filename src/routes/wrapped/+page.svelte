@@ -6,7 +6,7 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import LinkIcon from '@lucide/svelte/icons/link';
 	import WrappedStory from '#lib/components/WrappedStory.svelte';
-	import { accountHref, driverHref, driverWrappedHref, wrappedHref } from '#lib/links.ts';
+	import { settingsHref, driverHref, driverWrappedHref, wrappedHref } from '#lib/links.ts';
 	import { site } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
@@ -56,7 +56,7 @@
 			once, and your cards show up here.
 		</p>
 		<a
-			href={accountHref()}
+			href={settingsHref()}
 			class={[button, 'mt-8 bg-primary text-primary-foreground hover:bg-primary/90']}
 		>
 			Link Steam

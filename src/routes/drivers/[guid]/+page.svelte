@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import LinkIcon from '@lucide/svelte/icons/link';
 	import Flag from '#lib/components/Flag.svelte';
 	import SectionTitle from '#lib/components/SectionTitle.svelte';
@@ -92,6 +93,27 @@
 			{#if d.last_seen}· last seen {fullDate.format(new Date(d.last_seen))}{/if}
 		</p>
 		<h1 class="mt-3 display text-4xl sm:text-6xl">{data.name}</h1>
+		{#if data.bio}
+			<p class="mt-4 max-w-2xl text-lg whitespace-pre-line text-muted-foreground">{data.bio}</p>
+		{/if}
+		{#if data.links.length}
+			<ul aria-label="{data.name} elsewhere" class="mt-4 flex flex-wrap gap-2">
+				{#each data.links as l (l.label)}
+					<li>
+						<a
+							href={l.url}
+							rel="external noopener nofollow ugc"
+							target="_blank"
+							class="inline-flex min-h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm hover:border-primary"
+						>
+							<strong>{l.label}</strong>
+							{#if l.label !== 'Steam'}<span class="text-muted-foreground">{l.handle}</span>{/if}
+							<ExternalLinkIcon class="size-3.5 text-muted-foreground" />
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		{#if r?.elo != null}
 			<div class="mt-5 flex flex-wrap items-center gap-2.5">
 				<span class="inline-flex items-baseline gap-2 rounded-md border bg-card px-3.5 py-1.5">

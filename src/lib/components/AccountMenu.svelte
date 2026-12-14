@@ -3,7 +3,8 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { accountHref, adminHref, driverHref, wrappedHref } from '#lib/links.ts';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+	import { settingsHref, adminHref, driverHref, wrappedHref } from '#lib/links.ts';
 	import { WRAPPED_YEAR } from '#lib/wrapped.ts';
 	import type { SessionInfo } from '#lib/session.ts';
 	import { clientSession } from '#lib/session-client.ts';
@@ -69,7 +70,10 @@
 			hidden={!open}
 			class="absolute top-full right-0 z-40 mt-1 w-60 rounded-lg border bg-popover p-1.5 shadow-xl"
 		>
-			<p class="truncate px-3 pt-2 pb-1 font-bold">{info.name}</p>
+			<div class="mb-1.5 border-b px-3 pt-2 pb-2.5">
+				<p class="text-xs text-muted-foreground">Signed in as</p>
+				<p class="truncate font-bold">{info.name}</p>
+			</div>
 			<ul>
 				{#if info.steamGuid}
 					<li>
@@ -83,18 +87,18 @@
 					<li>
 						<a
 							href={wrappedHref()}
-							class="flex min-h-10 items-center rounded-md px-3 font-semibold hover:bg-secondary"
+							class="my-0.5 flex min-h-10 items-center gap-2 rounded-md bg-linear-to-r from-primary/20 to-primary/5 px-3 font-bold text-primary ring-1 ring-primary/40 hover:from-primary/30 hover:to-primary/10"
 						>
-							Your Wrapped {WRAPPED_YEAR}
+							<SparklesIcon class="size-4" />Your Wrapped {WRAPPED_YEAR}
 						</a>
 					</li>
 				{/if}
 				<li>
 					<a
-						href={accountHref()}
+						href={settingsHref()}
 						class="flex min-h-10 items-center justify-between gap-2 rounded-md px-3 font-semibold hover:bg-secondary"
 					>
-						Account
+						Settings
 						{#if !info.steamGuid}
 							<span class="text-xs font-bold text-primary">Link Steam</span>
 						{/if}

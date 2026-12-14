@@ -2,8 +2,8 @@
  * Round-trips the Discord match list through an Excel file whose ID columns are text,
  * so Excel cannot turn 123456789012345678 into 1.23457E+17.
  *
- *   npm run wrapped:links -- export    .tsv → .xlsx (to edit)
- *   npm run wrapped:links -- import    .xlsx → .tsv (what the generator reads); keeps a backup
+ *   bun run wrapped:links export    .tsv → .xlsx (to edit)
+ *   bun run wrapped:links import    .xlsx → .tsv (what the generator reads); keeps a backup
  */
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import ExcelJS from 'exceljs';
@@ -79,7 +79,7 @@ async function exportSheet() {
 		'4. The ID columns are formatted as text. Paste with Paste Special > Values (Cmd+Shift+V) so they stay text.',
 		'5. Only "registered", "high" and "confirmed" rows are used. Leave a row alone to skip it.',
 		'   "registered" = the member linked their Steam ID themselves (steam_discord_id_map); those always win.',
-		'6. Save this file (keep .xlsx) and tell Claude, or run: npm run wrapped:links -- import'
+		'6. Save this file (keep .xlsx) and tell Claude, or run: bun run wrapped:links import'
 	].forEach((t, i) => {
 		help.getCell(`A${i + 1}`).value = t;
 		if (i === 0) help.getCell(`A${i + 1}`).font = { bold: true, size: 14 };
@@ -158,7 +158,7 @@ function cellText(v: ExcelJS.CellValue): { text: string; mangled: boolean } {
 
 async function importSheet() {
 	if (!existsSync(XLSX))
-		throw new Error(`${XLSX} not found: run "npm run wrapped:links -- export" first`);
+		throw new Error(`${XLSX} not found: run "bun run wrapped:links export" first`);
 	const wb = new ExcelJS.Workbook();
 	await wb.xlsx.readFile(XLSX);
 	const ws = wb.getWorksheet('Links');
@@ -216,6 +216,6 @@ const command = process.argv[2];
 if (command === 'export') await exportSheet();
 else if (command === 'import') await importSheet();
 else {
-	console.error('Usage: npm run wrapped:links -- export|import');
+	console.error('Usage: bun run wrapped:links export|import');
 	process.exitCode = 1;
 }
