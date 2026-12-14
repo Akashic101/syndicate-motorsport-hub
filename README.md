@@ -51,4 +51,4 @@ Run the tests with `bun run test`, not `bun test`: `bun test` starts Bun's own t
 
 ## Deploying the website
 
-The app uses `@sveltejs/adapter-auto`, which works on Vercel, Netlify and Cloudflare without configuration. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` as environment variables there.
+The site is deployed on Vercel with `@sveltejs/adapter-vercel`. Vercel installs with Bun (it finds `bun.lock`) and builds with `bun run build`. Because the build runs on Bun, the server functions run on Vercel's Bun runtime too (`vercel.json` turns it on). Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` as environment variables there.
