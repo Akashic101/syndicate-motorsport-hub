@@ -23,7 +23,12 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 				'id, slug, name, season, description, status, start_date, end_date, round_count, sign_up_url, info_url, poster_url'
 			)
 			.order('start_date', { ascending: false, nullsFirst: true }),
-		supabase.from('servers').select('slug, name, base_url, remote_title').order('sort_order')
+		// Only the community's own servers (servers.listed), as on /servers.
+		supabase
+			.from('servers')
+			.select('slug, name, base_url, remote_title')
+			.eq('listed', true)
+			.order('sort_order')
 	]);
 
 	const all = championships.data ?? [];

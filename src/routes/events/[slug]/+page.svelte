@@ -3,6 +3,7 @@
 	import SectionTitle from '#lib/components/SectionTitle.svelte';
 	import { fmt, isSteamId, scoringRules } from '#lib/championships.ts';
 	import { day } from '#lib/format.ts';
+	import { site } from '#lib/site.ts';
 	import { driverHref, eventsHref, sessionHref } from '#lib/links.ts';
 	import { getTrackNames } from '#lib/tracks.ts';
 	import type { PageProps } from './$types';
@@ -125,7 +126,18 @@
 					rel="external noopener"
 					class="inline-flex min-h-11 items-center rounded-md border border-input px-5 font-bold hover:border-primary"
 				>
-					Rules &amp; info
+					{c.info_url === site.rulebook ? 'Rulebook' : 'Event info'}
+				</a>
+			{/if}
+			{#if c.info_url !== site.rulebook}
+				<a
+					data-umami-event="rulebook"
+					data-umami-event-place="championship"
+					href={site.rulebook}
+					rel="external noopener"
+					class="inline-flex min-h-11 items-center rounded-md border border-input px-5 font-bold hover:border-primary"
+				>
+					Rulebook
 				</a>
 			{/if}
 		</div>

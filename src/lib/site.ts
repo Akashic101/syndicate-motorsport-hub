@@ -10,6 +10,8 @@ export const site = {
 		{ label: 'Patreon', href: 'https://www.patreon.com/syndicate_motorsport' }
 	],
 	patreon: 'https://www.patreon.com/syndicate_motorsport',
+	/** The community rulebook (Google Doc): racing rules for open nights and championships. */
+	rulebook: 'https://docs.google.com/document/d/1INAGo4rZKlLax-fJ1BGadewKlU48TvNMUSk5d5u6OZo',
 	/** Patreon tiers (prices plus VAT). Keep in sync with Patreon. */
 	tiers: [
 		{

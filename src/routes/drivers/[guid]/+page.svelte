@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
@@ -28,6 +29,7 @@
 	} from '#lib/links.ts';
 	import { getCarNames } from '#lib/cars.ts';
 	import { getTrackNames } from '#lib/tracks.ts';
+	import { formatXp, levelProgress, XP_SOURCES, type XpSource } from '#lib/levels.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -35,6 +37,21 @@
 	const carNames = $derived(getCars());
 	const trackNames = getTrackNames();
 	const tracks = $derived(trackNames());
+	const lp = $derived(!data.private && data.xp ? levelProgress(data.xp.total) : null);
+
+	/** What one XP entry was for, in a few words. */
+	function xpLabel(e: NonNullable<typeof data.xp>['recent'][number]): string {
+		const d = e.detail;
+		const where = e.session ? tracks.label(e.session.track_name, e.session.track_config) : '';
+		if (e.source === 'race' && d.pole) return `Pole position · ${where}`;
+		if (e.source === 'race')
+			return `Race · ${where}${d.classified ? ` · P${String(d.place)}` : ' · not classified'}`;
+		if (e.source === 'practice') return `Practice · ${String(d.clean_laps)} clean laps`;
+		if (e.source === 'championship')
+			return `${e.championship?.name ?? 'Championship'}${d.standing && d.result ? ` · P${String(d.standing)}` : ''}`;
+		if (e.source === 'achievement') return `Achievement · ${e.achievement ?? ''}`;
+		return d.rating ? 'Rated a race' : 'Filled in their profile';
+	}
 
 	let allRaces = $state(false);
 	let allBests = $state(false);
@@ -90,7 +107,6 @@
 		<p class="text-sm text-muted-foreground">
 			{#if nation(data.nation)}<Flag code={data.nation} class="mr-0.5 h-[1.1em]" /> ·{/if}
 			racing with us since {d.first_seen ? longDate.format(new Date(d.first_seen)) : '–'}
-			{#if d.last_seen}· last seen {fullDate.format(new Date(d.last_seen))}{/if}
 		</p>
 		<h1 class="mt-3 display text-4xl sm:text-6xl">{data.name}</h1>
 		{#if data.bio}
@@ -115,6 +131,129 @@
 					</li>
 				{/each}
 			</ul>
+		{/if}
+		{#if data.hardware.length}
+			<!-- Folded away by default: it's detail for the curious, not the headline. -->
+			<details class="group mt-4 max-w-2xl rounded-lg border bg-card">
+				<summary
+					class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden"
+					data-umami-event="driver-hardware-toggle"
+				>
+					<ChevronRightIcon
+						class="size-4 text-muted-foreground transition-transform group-open:rotate-90"
+					/>
+					Hardware
+					<span class="text-sm font-normal text-muted-foreground">
+						· {data.hardware.map((g) => g.group).join(' and ')}
+					</span>
+				</summary>
+				<div class="grid gap-5 border-t px-4 py-4 sm:grid-cols-2">
+					{#each data.hardware as g (g.group)}
+						<div>
+							<h2 class="eyebrow text-muted-foreground">{g.group}</h2>
+							<dl class="mt-2 space-y-1.5 text-sm">
+								{#each g.items as item (item.label)}
+									<div class="flex gap-3">
+										<dt class="w-28 shrink-0 text-muted-foreground">{item.label}</dt>
+										<dd class="min-w-0 break-words">{item.value}</dd>
+									</div>
+								{/each}
+							</dl>
+						</div>
+					{/each}
+				</div>
+			</details>
+		{/if}
+		{#if lp && data.xp}
+			<div class="mt-5 max-w-md">
+				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+					<span class="display text-3xl num">Level {lp.level}</span>
+					<span class="font-semibold text-primary">
+						{lp.title}{#if lp.stars}
+							<span aria-label="{lp.stars} stars">{' ★'.repeat(lp.stars)}</span>{/if}
+					</span>
+					<span class="text-sm text-muted-foreground">
+						{formatXp(lp.xp)} · #{number(data.xp.place)} of all drivers
+					</span>
+				</div>
+				<div
+					class="mt-2 h-2 overflow-hidden rounded-full bg-secondary"
+					role="progressbar"
+					aria-label="Progress to level {lp.level + 1}"
+					aria-valuemin={0}
+					aria-valuemax={lp.span}
+					aria-valuenow={lp.into}
+				>
+					<div class="h-full rounded-full bg-primary" style:width="{lp.fraction * 100}%"></div>
+				</div>
+				<p class="mt-1 text-xs text-muted-foreground num">
+					{formatXp(lp.toNext)} to level {lp.level + 1}
+				</p>
+			</div>
+			<details class="group mt-3 max-w-2xl rounded-lg border bg-card">
+				<summary
+					class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden"
+					data-umami-event="driver-xp-toggle"
+				>
+					<ChevronRightIcon
+						class="size-4 text-muted-foreground transition-transform group-open:rotate-90"
+					/>
+					Where the XP comes from
+				</summary>
+				<div class="grid gap-6 border-t px-4 py-4 sm:grid-cols-2">
+					<div>
+						<h2 class="eyebrow text-muted-foreground">By source</h2>
+						<ul class="mt-3 space-y-2.5 text-sm">
+							{#each Object.entries(XP_SOURCES) as [key, label] (key)}
+								{@const amount = data.xp.bySource[key as XpSource]}
+								{#if amount > 0}
+									<li>
+										<div class="flex justify-between gap-3">
+											<span>{label}</span>
+											<span class="text-muted-foreground num">{formatXp(amount)}</span>
+										</div>
+										<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
+											<div
+												class="h-full rounded-full bg-primary/70"
+												style:width="{(amount / lp.xp) * 100}%"
+											></div>
+										</div>
+									</li>
+								{/if}
+							{/each}
+						</ul>
+					</div>
+					<div>
+						<h2 class="eyebrow text-muted-foreground">Latest</h2>
+						<ul class="mt-3 space-y-2 text-sm">
+							{#each data.xp.recent as e, i (i)}
+								<li class="flex gap-3">
+									<span class="w-20 shrink-0 font-semibold text-primary num">
+										+{formatXp(e.xp)}
+									</span>
+									<span class="min-w-0">
+										{#if e.session?.server?.slug && e.session.file_name && e.source !== 'community'}
+											<a
+												class="hover:text-primary"
+												href={sessionHref(e.session.server.slug, e.session.file_name)}
+											>
+												{xpLabel(e)}
+											</a>
+										{:else if e.championship}
+											<a class="hover:text-primary" href={championshipHref(e.championship.slug)}>
+												{xpLabel(e)}
+											</a>
+										{:else}
+											{xpLabel(e)}
+										{/if}
+										<span class="block text-xs text-muted-foreground">{day(e.date)}</span>
+									</span>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</div>
+			</details>
 		{/if}
 		{#if r?.elo != null}
 			<div class="mt-5 flex flex-wrap items-center gap-2.5">

@@ -994,6 +994,43 @@ export type Database = {
 					}
 				];
 			};
+			driver_levels: {
+				Row: {
+					achievement_xp: number;
+					championship_xp: number;
+					community_xp: number;
+					driver_guid: string;
+					level: number;
+					practice_xp: number;
+					race_xp: number;
+					updated_at: string;
+					xp: number;
+				};
+				ComputedFields: never;
+				Insert: {
+					achievement_xp?: number;
+					championship_xp?: number;
+					community_xp?: number;
+					driver_guid: string;
+					level: number;
+					practice_xp?: number;
+					race_xp?: number;
+					updated_at?: string;
+					xp: number;
+				};
+				Update: {
+					achievement_xp?: number;
+					championship_xp?: number;
+					community_xp?: number;
+					driver_guid?: string;
+					level?: number;
+					practice_xp?: number;
+					race_xp?: number;
+					updated_at?: string;
+					xp?: number;
+				};
+				Relationships: [];
+			};
 			driver_ratings: {
 				Row: {
 					avg_contacts_per_minute: number | null;
@@ -1051,6 +1088,7 @@ export type Database = {
 					bio: string | null;
 					bluesky: string | null;
 					display_name: string | null;
+					hardware: Json | null;
 					list_as_supporter: boolean;
 					nation: string | null;
 					pinned_achievements: string[];
@@ -1067,6 +1105,7 @@ export type Database = {
 					bio?: string | null;
 					bluesky?: string | null;
 					display_name?: string | null;
+					hardware?: Json | null;
 					list_as_supporter?: boolean;
 					nation?: string | null;
 					pinned_achievements?: string[];
@@ -1082,6 +1121,7 @@ export type Database = {
 					bio?: string | null;
 					bluesky?: string | null;
 					display_name?: string | null;
+					hardware?: Json | null;
 					list_as_supporter?: boolean;
 					nation?: string | null;
 					pinned_achievements?: string[];
@@ -1094,6 +1134,58 @@ export type Database = {
 					youtube?: string | null;
 				};
 				Relationships: [];
+			};
+			driver_xp_events: {
+				Row: {
+					achievement_key: string | null;
+					championship_id: number | null;
+					detail: NonNullable<Json>;
+					driver_guid: string;
+					earned_at: string;
+					ref: string;
+					session_id: number | null;
+					source: string;
+					xp: number;
+				};
+				ComputedFields: never;
+				Insert: {
+					achievement_key?: string | null;
+					championship_id?: number | null;
+					detail?: NonNullable<Json>;
+					driver_guid: string;
+					earned_at: string;
+					ref: string;
+					session_id?: number | null;
+					source: string;
+					xp: number;
+				};
+				Update: {
+					achievement_key?: string | null;
+					championship_id?: number | null;
+					detail?: NonNullable<Json>;
+					driver_guid?: string;
+					earned_at?: string;
+					ref?: string;
+					session_id?: number | null;
+					source?: string;
+					xp?: number;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'driver_xp_events_championship_id_fkey';
+						columns: ['championship_id'];
+						isOneToOne: false;
+						referencedRelation: 'championships';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'driver_xp_events_session_id_fkey';
+						columns: ['session_id'];
+						isOneToOne: false;
+						referencedRelation: 'sessions';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			drivers: {
 				Row: {
@@ -1858,6 +1950,28 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			xp_rules: {
+				Row: {
+					key: string;
+					label: string;
+					sort_order: number;
+					value: number;
+				};
+				ComputedFields: never;
+				Insert: {
+					key: string;
+					label: string;
+					sort_order?: number;
+					value: number;
+				};
+				Update: {
+					key?: string;
+					label?: string;
+					sort_order?: number;
+					value?: number;
+				};
+				Relationships: [];
+			};
 		};
 		Views: {
 			achievement_stats: {
@@ -2263,6 +2377,7 @@ export type Database = {
 			};
 			can_rate_race: { Args: { p_car_model: string; p_session_id: number }; Returns: boolean };
 			current_steam_guid: { Args: Record<PropertyKey, never>; Returns: string };
+			refresh_driver_xp: { Args: Record<PropertyKey, never>; Returns: number };
 			refresh_stats: { Args: Record<PropertyKey, never>; Returns: undefined };
 			session_filter_options: {
 				Args: Record<PropertyKey, never>;
@@ -2301,6 +2416,7 @@ export type Database = {
 					tyre: string;
 				}[];
 			};
+			xp_level: { Args: { xp: number }; Returns: number };
 		};
 		Enums: {
 			[_ in never]: never;

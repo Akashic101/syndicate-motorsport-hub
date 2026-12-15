@@ -7,6 +7,7 @@
 	import { day } from '#lib/format.ts';
 	import { driverHref } from '#lib/links.ts';
 	import { site } from '#lib/site.ts';
+	import { HARDWARE, HARDWARE_GROUPS, HARDWARE_MAX } from '#lib/hardware.ts';
 	import { BIO_MAX, SOCIALS } from '#lib/socials.ts';
 	import type { PageProps } from './$types';
 
@@ -22,7 +23,8 @@
 					youtube: data.profile?.youtube ?? '',
 					twitch: data.profile?.twitch ?? '',
 					bluesky: data.profile?.bluesky ?? '',
-					showSteam: data.profile?.showSteam ?? false
+					showSteam: data.profile?.showSteam ?? false,
+					hardware: data.profile?.hardware ?? {}
 				}
 	);
 	const fieldErrors = $derived<Record<string, string>>(
@@ -269,6 +271,44 @@
 							</span>
 						</span>
 					</label>
+
+					<fieldset class="grid gap-5 border-t pt-6">
+						<legend class="float-left mb-1 w-full">
+							<span class="block font-bold">Your hardware</span>
+							<span class="text-sm text-muted-foreground">
+								Shown folded away on your driver page. Fill in what you like, leave the rest empty.
+							</span>
+						</legend>
+						{#each HARDWARE_GROUPS as group (group)}
+							<div>
+								<h3 class="eyebrow text-muted-foreground">{group}</h3>
+								<div class="mt-3 grid gap-4 sm:grid-cols-2">
+									{#each HARDWARE.filter((f) => f.group === group) as f (f.key)}
+										{@const name = `hw_${f.key}`}
+										<div>
+											<label for={name} class="text-sm font-semibold">{f.label}</label>
+											<input
+												id={name}
+												{name}
+												value={values.hardware[f.key] ?? ''}
+												placeholder={f.placeholder}
+												maxlength={HARDWARE_MAX}
+												autocomplete="off"
+												aria-invalid={!!fieldErrors[name]}
+												aria-describedby={fieldErrors[name] ? `${name}-error` : undefined}
+												class={[field, 'mt-1.5 min-h-11']}
+											/>
+											{#if fieldErrors[name]}
+												<p id="{name}-error" class="mt-1 text-sm text-destructive">
+													{fieldErrors[name]}
+												</p>
+											{/if}
+										</div>
+									{/each}
+								</div>
+							</div>
+						{/each}
+					</fieldset>
 
 					<div class="flex flex-wrap items-center gap-4">
 						<button

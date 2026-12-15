@@ -18,9 +18,14 @@
 	let q = $state(untrack(() => data.q));
 	let letter = $state(untrack(() => data.letter));
 	let all = $state(untrack(() => data.all));
+	let sort = $state<'name' | 'level'>(untrack(() => data.sort));
 	let shown = $state(PAGE_SIZE);
 
-	const sorted = $derived([...data.drivers].sort((a, b) => byName(a.name, b.name)));
+	const sorted = $derived(
+		[...data.drivers].sort((a, b) =>
+			sort === 'level' ? b.xp - a.xp || byName(a.name, b.name) : byName(a.name, b.name)
+		)
+	);
 	const pool = $derived(all ? sorted : sorted.filter((d) => (d.races ?? 0) > 0));
 	const withRace = $derived(data.drivers.filter((d) => (d.races ?? 0) > 0).length);
 	const available = $derived(new Set(pool.map((d) => initial(d.name))));
@@ -36,7 +41,12 @@
 
 	// Keep the URL shareable without reloading the page.
 	$effect(() => {
-		const url = driversHref({ q: q.trim(), letter, all: all ? 1 : null });
+		const url = driversHref({
+			q: q.trim(),
+			letter,
+			all: all ? 1 : null,
+			sort: sort === 'level' ? 'level' : null
+		});
 		if (url !== page.url.pathname + page.url.search) void replaceState(url, {});
 	});
 
@@ -111,8 +121,26 @@
 		{number(filtered.length)}
 		{filtered.length === 1 ? 'driver' : 'drivers'}{letter
 			? ` starting with ${letter}`
-			: ''}{q.trim() ? ` matching “${q.trim()}”` : ''} · A–Z
+			: ''}{q.trim() ? ` matching “${q.trim()}”` : ''}
 	</p>
+	<div role="group" aria-label="Sort drivers" class="flex gap-1">
+		{#each [['name', 'A–Z'], ['level', 'Level']] as const as [key, label] (key)}
+			<button
+				type="button"
+				aria-pressed={sort === key}
+				onclick={() => {
+					sort = key;
+					shown = PAGE_SIZE;
+				}}
+				data-umami-event="table-sort"
+				data-umami-event-place="drivers"
+				data-umami-event-column={key}
+				class="min-h-9 rounded-md px-3 font-semibold hover:bg-secondary aria-pressed:bg-secondary aria-pressed:text-foreground"
+			>
+				{label}
+			</button>
+		{/each}
+	</div>
 	<div class="flex flex-wrap items-center gap-5">
 		<label class="flex items-center gap-2">
 			<input type="checkbox" bind:checked={all} class="size-4 accent-primary" />
@@ -129,9 +157,9 @@
 		<thead>
 			<tr class="text-left text-xs tracking-widest text-muted-foreground uppercase">
 				<th class="px-4 py-3 font-bold">Driver</th>
+				<th class="px-4 py-3 text-right font-bold">Level</th>
 				<th class="px-4 py-3 font-bold">Nation</th>
 				<th class="px-4 py-3 font-bold">Racing since</th>
-				<th class="px-4 py-3 font-bold">Last seen</th>
 				<th class="px-4 py-3 text-right font-bold">Races</th>
 			</tr>
 		</thead>
@@ -141,9 +169,9 @@
 					<td class="px-4 py-3">
 						<a class="font-semibold hover:text-primary" href={driverHref(d.guid ?? '')}>{d.name}</a>
 					</td>
+					<td class="px-4 py-3 text-right num" title="{number(d.xp)} XP">{d.level}</td>
 					<td class="px-4 py-3 text-muted-foreground">{d.nation ?? '–'}</td>
 					<td class="px-4 py-3 text-muted-foreground num">{day(d.first_seen)}</td>
-					<td class="px-4 py-3 text-muted-foreground num">{day(d.last_seen)}</td>
 					<td class="px-4 py-3 text-right num">{number(d.races)}</td>
 				</tr>
 			{:else}

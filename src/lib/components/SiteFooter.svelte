@@ -26,6 +26,17 @@
 					</a>
 				</li>
 			{/each}
+			<li>
+				<a
+					href={site.rulebook}
+					rel="external noopener"
+					class="inline-flex min-h-8 items-center hover:text-foreground"
+					data-umami-event="rulebook"
+					data-umami-event-place="footer"
+				>
+					Rulebook
+				</a>
+			</li>
 		</ul>
 	</div>
 </footer>

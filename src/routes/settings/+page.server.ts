@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { adminClient, displayName } from '#lib/server/auth.ts';
+import { cleanHardware, HARDWARE, hardwareErrors } from '#lib/hardware.ts';
 import { BIO_MAX, parseSocial, SOCIALS } from '#lib/socials.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 			locals.supabase.from('drivers').select('name').eq('guid', account.steam_guid).maybeSingle(),
 			locals.supabase
 				.from('driver_settings')
-				.select('bio, youtube, twitch, bluesky, show_steam')
+				.select('bio, youtube, twitch, bluesky, show_steam, hardware')
 				.eq('steam_guid', account.steam_guid)
 				.maybeSingle()
 		]);
@@ -28,7 +29,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 			youtube: settings.data?.youtube ?? '',
 			twitch: settings.data?.twitch ?? '',
 			bluesky: settings.data?.bluesky ?? '',
-			showSteam: settings.data?.show_steam ?? false
+			showSteam: settings.data?.show_steam ?? false,
+			hardware: cleanHardware(settings.data?.hardware as Record<string, unknown> | null)
 		};
 	}
 
@@ -67,7 +69,9 @@ export const actions: Actions = {
 			youtube: text('youtube'),
 			twitch: text('twitch'),
 			bluesky: text('bluesky'),
-			showSteam: form.get('show_steam') === 'on'
+			showSteam: form.get('show_steam') === 'on',
+			// Fields are named hw_<key> (hw_wheelbase, hw_gpu, …).
+			hardware: cleanHardware(Object.fromEntries(HARDWARE.map((f) => [f.key, text(`hw_${f.key}`)])))
 		};
 
 		const errors: Record<string, string> = {};
@@ -78,6 +82,8 @@ export const actions: Actions = {
 			if (handle === null) errors[s.key] = `That doesn't look like a ${s.label} handle or link.`;
 			else handles[s.key] = handle || null;
 		}
+		for (const [key, message] of Object.entries(hardwareErrors(values.hardware)))
+			errors[`hw_${key}`] = message;
 		if (Object.keys(errors).length) return fail(400, { values, errors });
 
 		const row = {
@@ -85,7 +91,8 @@ export const actions: Actions = {
 			youtube: handles.youtube,
 			twitch: handles.twitch,
 			bluesky: handles.bluesky,
-			show_steam: values.showSteam
+			show_steam: values.showSteam,
+			hardware: Object.keys(values.hardware).length ? values.hardware : null
 		};
 		// Update first: an upsert would also write steam_guid, which drivers may not update.
 		const updated = await locals.supabase

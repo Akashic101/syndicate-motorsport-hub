@@ -49,6 +49,18 @@ describe('parseRacingCircuitsUrl', () => {
 			parseRacingCircuitsUrl('racingcircuits.info/europe/belgium/spa-francorchamps.html?x=1#top')
 		).toBe('https://www.racingcircuits.info/europe/belgium/spa-francorchamps.html');
 	});
+	it('keeps pages with accents or commas, percent-encoded', () => {
+		expect(
+			parseRacingCircuitsUrl('https://www.racingcircuits.info/europe/france/lédenon.html')
+		).toBe('https://www.racingcircuits.info/europe/france/l%C3%A9denon.html');
+		expect(
+			parseRacingCircuitsUrl(
+				'https://www.racingcircuits.info/north-america/canada/circuit-gilles-villeneuve,-montreal.html'
+			)
+		).toBe(
+			'https://www.racingcircuits.info/north-america/canada/circuit-gilles-villeneuve,-montreal.html'
+		);
+	});
 	it('refuses other sites and the home page', () => {
 		expect(parseRacingCircuitsUrl('https://racingcircuits.info.evil.example/x')).toBeNull();
 		expect(parseRacingCircuitsUrl('https://www.racingcircuits.info/')).toBeNull();

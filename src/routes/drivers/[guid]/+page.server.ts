@@ -1,3 +1,5 @@
+import type { XpSource } from '#lib/levels.ts';
+import { cleanHardware, hardwareByGroup } from '#lib/hardware.ts';
 import { error } from '@sveltejs/kit';
 import { driverBestLaps, driverRaces, must } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
@@ -12,7 +14,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		supabase
 			.from('driver_settings')
 			.select(
-				'display_name, nation, profile_public, pinned_achievements, wrapped_shared, bio, youtube, twitch, bluesky, show_steam'
+				'display_name, nation, profile_public, pinned_achievements, wrapped_shared, bio, youtube, twitch, bluesky, show_steam, hardware'
 			)
 			.eq('steam_guid', params.guid)
 			.maybeSingle()
@@ -30,7 +32,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		return { private: true as const, guid: params.guid, name };
 	}
 
-	const [races, bests, servers, standings, achievements, unlocks, shares, rating] =
+	const [races, bests, servers, standings, achievements, unlocks, shares, rating, level, xpEvents] =
 		await Promise.all([
 			driverRaces(params.guid),
 			driverBestLaps(params.guid),
@@ -54,8 +56,29 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 					'elo, start_elo, peak_elo, rank, percentile_rank, rated_drivers, license, safety_rating'
 				)
 				.eq('driver_guid', params.guid)
-				.maybeSingle()
+				.maybeSingle(),
+			supabase.from('driver_levels').select('*').eq('driver_guid', params.guid).maybeSingle(),
+			// The latest XP, with what each entry was for.
+			supabase
+				.from('driver_xp_events')
+				.select(
+					'source, ref, xp, earned_at, achievement_key, detail, session:sessions(track_name, track_config, type, file_name, server:servers(slug)), championship:championships(slug, name)'
+				)
+				.eq('driver_guid', params.guid)
+				.order('earned_at', { ascending: false })
+				.limit(10)
 		]);
+
+	// Place among all drivers with XP (1 = most XP).
+	const levelRow = must(level);
+	const ahead = levelRow
+		? ((
+				await supabase
+					.from('driver_levels')
+					.select('driver_guid', { count: 'exact', head: true })
+					.gt('xp', levelRow.xp)
+			).count ?? 0)
+		: 0;
 
 	const tiles = achievementTiles(
 		must(achievements) ?? [],
@@ -111,6 +134,33 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		showcase: showcase(tiles, settings.data?.pinned_achievements ?? []),
 		wrappedShared: settings.data?.wrapped_shared ?? false,
 		bio: settings.data?.bio ?? null,
-		links: profileLinks(settings.data, params.guid)
+		links: profileLinks(settings.data, params.guid),
+		xp: levelRow
+			? {
+					total: levelRow.xp,
+					place: ahead + 1,
+					bySource: {
+						race: levelRow.race_xp,
+						practice: levelRow.practice_xp,
+						championship: levelRow.championship_xp,
+						achievement: levelRow.achievement_xp,
+						community: levelRow.community_xp
+					},
+					recent: (must(xpEvents) ?? []).map((e) => ({
+						source: e.source as XpSource,
+						xp: e.xp,
+						date: e.earned_at,
+						detail: e.detail as Record<string, number | boolean>,
+						session: e.session,
+						championship: e.championship,
+						achievement: e.achievement_key
+							? (tiles.find((t) => t.key === e.achievement_key)?.name ?? e.achievement_key)
+							: null
+					}))
+				}
+			: null,
+		hardware: hardwareByGroup(
+			cleanHardware(settings.data?.hardware as Record<string, unknown> | null | undefined)
+		)
 	};
 };

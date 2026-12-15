@@ -161,7 +161,8 @@ export function parseRacingCircuitsUrl(input: string): string | null {
 	}
 	const host = url.hostname.toLowerCase();
 	if (host !== 'racingcircuits.info' && host !== 'www.racingcircuits.info') return null;
-	if (!/^\/[A-Za-z0-9/_.-]+$/.test(url.pathname) || url.pathname === '/') return null;
+	// Paths are percent-encoded by URL (lédenon → l%C3%A9denon); commas stay as they are.
+	if (!/^\/[A-Za-z0-9/_.,%-]+$/.test(url.pathname) || url.pathname === '/') return null;
 	return `https://www.racingcircuits.info${url.pathname}`;
 }
 

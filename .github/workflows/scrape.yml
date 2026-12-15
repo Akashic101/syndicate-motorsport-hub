@@ -48,6 +48,12 @@ jobs:
           # For copying achievement icons into this project's storage.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SCRAPER_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SCRAPER_SUPABASE_SERVICE_ROLE_KEY }}
+      - name: Recalculate driver XP and levels
+        if: ${{ !cancelled() }}
+        # After the scrape, the championship sync and the achievement mirror: XP counts all three.
+        run: bun run sync:xp
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - name: Sync the race calendar from Discord
         if: ${{ !cancelled() }}
         run: |

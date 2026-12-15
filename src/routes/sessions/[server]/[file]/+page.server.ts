@@ -30,7 +30,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	}
 
 	const id = session.id;
-	const [results, cars, laps, events, penalties, copies, ratings] = await Promise.all([
+	const [results, cars, laps, events, penalties, copies, ratings, xp] = await Promise.all([
 		supabase.from('results').select('*').eq('session_id', id).order('position'),
 		supabase
 			.from('session_cars')
@@ -67,7 +67,13 @@ export const load: PageServerLoad = async ({ params }) => {
 					)
 					.eq('session_id', id)
 					.order('updated_at', { ascending: false })
-			: null
+			: null,
+		// XP each driver earned here (race result or pole position).
+		supabase
+			.from('driver_xp_events')
+			.select('driver_guid, xp, detail')
+			.eq('session_id', id)
+			.eq('source', 'race')
 	]);
 
 	return {
@@ -79,6 +85,12 @@ export const load: PageServerLoad = async ({ params }) => {
 		penalties: must(penalties),
 		alsoOn: must(copies).map((c) => c.server.name),
 		ratings: ratings ? must(ratings) : null,
+		xp: Object.fromEntries(
+			(must(xp) ?? []).map((e) => [
+				e.driver_guid,
+				{ xp: e.xp, detail: e.detail as Record<string, number | boolean> }
+			])
+		),
 		sourceUrl: `${session.server.base_url}/results/download/${encodeURIComponent(session.file_name)}.json`
 	};
 };

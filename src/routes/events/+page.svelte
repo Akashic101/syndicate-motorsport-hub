@@ -58,6 +58,18 @@
 			Discord
 		</a>.
 	</p>
+	<p class="mt-4 text-muted-foreground">
+		Everyone races by the same rules, on open nights and in championships:
+		<a
+			class="font-semibold link"
+			href={site.rulebook}
+			rel="external noopener"
+			data-umami-event="rulebook"
+			data-umami-event-place="events-intro"
+		>
+			read the rulebook
+		</a>.
+	</p>
 </header>
 
 <div class="space-y-16">

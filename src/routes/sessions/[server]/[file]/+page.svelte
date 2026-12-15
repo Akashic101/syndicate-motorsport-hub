@@ -191,6 +191,24 @@
 		impactMax = null;
 	}
 	const simresultsUrl = $derived(`https://simresults.net/remote?result=${data.sourceUrl}`);
+
+	const hasXp = $derived(Object.keys(data.xp).length > 0);
+	const XP_PARTS: Record<string, string> = {
+		finish: 'finish',
+		minutes: 'time driven',
+		beaten: 'drivers beaten',
+		podium: 'podium',
+		fastest_lap: 'fastest lap',
+		clean: 'clean race',
+		pole: 'pole'
+	};
+	/** "100 finish · 50 time driven · …" for the tooltip on the XP cell. */
+	function xpBreakdown(detail: Record<string, number | boolean>): string {
+		return Object.entries(XP_PARTS)
+			.filter(([k]) => typeof detail[k] === 'number')
+			.map(([k, label]) => `${String(detail[k])} ${label}`)
+			.join(' · ');
+	}
 </script>
 
 <svelte:head>
@@ -281,6 +299,7 @@
 					<Table.Head class="text-right">{isRace ? 'Time / gap' : 'Gap'}</Table.Head>
 					<Table.Head class="text-right">Best lap</Table.Head>
 					{#if isRace}<Table.Head class="text-right">Grid</Table.Head>{/if}
+					{#if hasXp}<Table.Head class="text-right">XP</Table.Head>{/if}
 					<Table.Head>Notes</Table.Head>
 				</Table.Row>
 			</Table.Header>
@@ -336,6 +355,15 @@
 										{delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
 									</span>
 								{/if}
+							</Table.Cell>
+						{/if}
+						{#if hasXp}
+							{@const earned = r.driver_guid ? data.xp[r.driver_guid] : undefined}
+							<Table.Cell
+								class="text-right font-semibold text-primary num"
+								title={earned ? xpBreakdown(earned.detail) : undefined}
+							>
+								{earned ? `+${earned.xp}` : ''}
 							</Table.Cell>
 						{/if}
 						<Table.Cell class="text-xs">

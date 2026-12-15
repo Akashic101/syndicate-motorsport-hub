@@ -107,7 +107,8 @@
 {#if c}
 	<section class="mb-10 grid gap-6 lg:grid-cols-[3fr_2fr]">
 		<div class="grid gap-3 sm:grid-cols-[3fr_2fr]">
-			<div class="aspect-video overflow-hidden rounded-xl border bg-muted">
+			<!-- Preview and layout share one fixed height, so a tall layout can't stretch the row. -->
+			<div class="aspect-video overflow-hidden rounded-xl border bg-muted sm:aspect-auto sm:h-56">
 				{#if c.preview_url}<img
 						src={c.preview_url}
 						alt="Preview of {c.name}"
@@ -116,9 +117,9 @@
 			</div>
 			{#if c.map_url}
 				<div
-					class="flex aspect-video items-center justify-center overflow-hidden rounded-xl border bg-muted/40 p-3 sm:aspect-auto"
+					class="flex h-56 items-center justify-center overflow-hidden rounded-xl border bg-muted/40 p-3"
 				>
-					<img src={c.map_url} alt="Map of {c.name}" class="max-h-full max-w-full object-contain" />
+					<img src={c.map_url} alt="Map of {c.name}" class="size-full object-contain" />
 				</div>
 			{/if}
 		</div>
