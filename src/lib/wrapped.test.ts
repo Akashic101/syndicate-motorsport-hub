@@ -67,6 +67,7 @@ describe('names', () => {
 	it('labels cards', () => {
 		expect(cardLabel('06-level-up.webp')).toBe('Level up');
 		expect(cardLabel('01-intro.webp')).toBe('Intro');
+		expect(cardLabel('07-xp.webp')).toBe('XP');
 	});
 
 	it('names downloads', () => {

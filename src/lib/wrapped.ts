@@ -62,6 +62,7 @@ export function cardLabel(name: string): string {
 		.replace(/^\d+-/, '')
 		.replace(/-/g, ' ')
 		.trim();
+	if (words === 'xp') return 'XP';
 	return words ? words.charAt(0).toUpperCase() + words.slice(1) : name;
 }
 

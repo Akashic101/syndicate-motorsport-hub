@@ -505,3 +505,85 @@ export async function discordStats(
 		channels: chan?.n ?? 0
 	};
 }
+
+export interface XpStats {
+	/** XP earned in the Wrapped period. */
+	earned: number;
+	/** Total XP before the period and at its end, with the levels they mean. */
+	before: number;
+	after: number;
+	levelBefore: number;
+	levelAfter: number;
+	bySource: { source: string; xp: number }[];
+	/** The single biggest XP entry of the period (a race, a championship, an achievement). */
+	best: { xp: number; label: string; date: string } | null;
+	/** Place among drivers by XP earned in the period (1 = most). */
+	rank: number;
+	drivers: number;
+}
+
+/**
+ * XP and levels for the period, from the XP ledger (public.driver_xp_events, rebuilt by
+ * `bun run sync:xp`). Null when the driver earned no XP in the period.
+ */
+export async function xpStats(
+	sql: Sql,
+	cfg: WrappedConfig,
+	guid: string,
+	level: (xp: number) => number
+): Promise<XpStats | null> {
+	const tz = cfg.timeZone;
+	const from = sql`(${cfg.from}::date::timestamp at time zone ${tz})`;
+	const until = sql`(${cfg.until}::date::timestamp at time zone ${tz})`;
+
+	const [sums] = await sql<{ before: number; after: number }[]>`
+		select coalesce(sum(xp) filter (where earned_at < ${from}), 0)::int before,
+			coalesce(sum(xp) filter (where earned_at < ${until}), 0)::int after
+		from driver_xp_events where driver_guid = ${guid}`;
+	const before = sums?.before ?? 0;
+	const after = sums?.after ?? 0;
+	if (after <= before) return null;
+
+	const bySource = await sql<{ source: string; xp: number }[]>`
+		select source, sum(xp)::int xp from driver_xp_events
+		where driver_guid = ${guid} and earned_at >= ${from} and earned_at < ${until}
+		group by 1 order by 2 desc`;
+
+	const [best] = await sql<{ xp: number; label: string; date: string }[]>`
+		select e.xp, to_char(e.earned_at at time zone ${tz}, 'YYYY-MM-DD') date,
+			case
+				when e.source = 'championship' then coalesce(c.name, 'a championship')
+				when e.source = 'achievement' then 'Achievement: ' || coalesce(a.name, e.achievement_key)
+				when e.session_id is not null then
+					coalesce(t.name, s.track_name) || case when t.year is not null then ' ' || t.year else '' end
+				else 'Practice'
+			end label
+		from driver_xp_events e
+		left join sessions s on s.id = e.session_id
+		left join track_info t on t.track_name = s.track_name and t.track_config is not distinct from s.track_config
+		left join championships c on c.id = e.championship_id
+		left join achievements a on a.key = e.achievement_key
+		where e.driver_guid = ${guid} and e.earned_at >= ${from} and e.earned_at < ${until}
+		order by e.xp desc, e.earned_at
+		limit 1`;
+
+	const [place] = await sql<{ rank: number; drivers: number }[]>`
+		with y as (
+			select driver_guid, sum(xp) xp from driver_xp_events
+			where earned_at >= ${from} and earned_at < ${until} and driver_guid ~ ${SINGLE_DRIVER}
+			group by 1
+		)
+		select (select count(*) from y where xp > ${after - before})::int + 1 rank, count(*)::int drivers from y`;
+
+	return {
+		earned: after - before,
+		before,
+		after,
+		levelBefore: level(before),
+		levelAfter: level(after),
+		bySource,
+		best: best ?? null,
+		rank: place?.rank ?? 1,
+		drivers: place?.drivers ?? 1
+	};
+}

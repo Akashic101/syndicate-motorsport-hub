@@ -1,7 +1,8 @@
 import { lapTime } from '../../src/lib/format.ts';
+import { levelTitle, XP_SOURCES, type XpSource } from '../../src/lib/levels.ts';
 import type { Comparison, Personality } from '../community.ts';
 import type { WrappedConfig } from '../config.ts';
-import type { DiscordStats, RacingStats, RatingStats, TrackRef } from '../stats.ts';
+import type { DiscordStats, RacingStats, RatingStats, TrackRef, XpStats } from '../stats.ts';
 import {
 	arrow,
 	bolt,
@@ -23,6 +24,7 @@ export interface WrappedData {
 	rating: RatingStats | null;
 	discord: DiscordStats | null;
 	community: { comparisons: Comparison[]; personality: Personality } | null;
+	xp: XpStats | null;
 }
 
 export interface Card {
@@ -366,6 +368,45 @@ const slides: Slide[] = [
 		}
 	},
 	{
+		slug: 'xp',
+		accent: 'cyan',
+		accent2: 'lime',
+		extras: () => `
+			<div class="halftone" style="right:-240px;top:260px;--at:80% 20%;--dot:var(--lime)"></div>
+			<div class="spray" style="width:560px;height:560px;left:-240px;bottom:260px;--c:var(--lime)"></div>
+			${arrow({ x: 720, y: 760, w: 240, color: 'var(--cyan)', rotate: -18 })}
+			${sparkle({ x: 120, y: 520, w: 70, color: 'var(--lime)' })}
+			${sparkle({ x: 880, y: 1240, w: 54, color: 'var(--cyan)', rotate: 15 })}`,
+		body: (d) => {
+			const x = d.xp!;
+			const gained = x.levelAfter - x.levelBefore;
+			const sources = x.bySource
+				.slice(0, 3)
+				.map((s) => `${XP_SOURCES[s.source as XpSource] ?? s.source} ${n(s.xp)}`)
+				.join(' · ');
+			return `
+			<div class="kicker">Experience</div>
+			<div>
+				<div class="huge" data-fit="900">+${n(x.earned)}</div>
+				<div class="unit">XP earned</div>
+			</div>
+			<div style="position:relative;isolation:isolate;align-self:flex-start;transform:rotate(-5deg);transform-origin:left">
+				${scribbleBehind(seedOf(`${d.racing.guid}:xp`), 'var(--accent)', 70, -30)}
+				<div class="tag" data-fit="860" style="font-size:150px;position:relative">Level ${x.levelAfter}</div>
+			</div>
+			<p class="lead">${
+				gained > 0
+					? `up from level <b>${x.levelBefore}</b>: <span class="hl">${plural(gained, 'level')} gained</span>`
+					: `still level <b>${x.levelAfter}</b>`
+			} · ${esc(levelTitle(x.levelAfter))}</p>
+			<div class="stickers">
+				<div class="sticker neon" style="--r:2deg"><span class="v">#${x.rank}</span><span class="l">of ${x.drivers} drivers for XP</span></div>
+				${x.best ? `<div class="sticker tape" style="--r:-2deg"><span class="l">Biggest haul</span><span class="v sm">+${n(x.best.xp)} XP</span><span class="s" data-fit="760">${esc(x.best.label)}</span></div>` : ''}
+				<div class="sticker dark" style="--r:-1deg"><span class="l">Where it came from</span><span class="v sm" data-fit="760">${esc(sources)}</span></div>
+			</div>`;
+		}
+	},
+	{
 		slug: 'community',
 		accent: 'cyan',
 		accent2: 'orange',
@@ -622,7 +663,8 @@ export function buildCards(d: WrappedData): Card[] {
 		discord: d.discord !== null,
 		social: d.discord !== null,
 		community: d.community !== null,
-		personality: d.community !== null
+		personality: d.community !== null,
+		xp: d.xp !== null
 	};
 	const active = slides.filter((s) => needs[s.slug] ?? true);
 	const cards = active.map((s, i) => ({

@@ -20,7 +20,8 @@ import { configFor, SINGLE_DRIVER } from './config.ts';
 import { connectUrl, redact } from './db.ts';
 import { loadAllDiscordLinks } from './links.ts';
 import { launch, renderCards } from './render.ts';
-import { discordStats, racingStats, ratingStats } from './stats.ts';
+import { levelFor } from '../src/lib/levels.ts';
+import { discordStats, racingStats, ratingStats, xpStats } from './stats.ts';
 
 if (existsSync('.env')) loadEnvFile('.env');
 
@@ -95,7 +96,8 @@ async function main() {
 			const community = me
 				? { comparisons: comparisons(everyone, me), personality: personality(everyone, me) }
 				: null;
-			const data = { cfg, racing, rating, discord: disc, community };
+			const xp = await xpStats(results, cfg, d.guid, levelFor);
+			const data = { cfg, racing, rating, discord: disc, community, xp };
 			await writeFile(
 				join(dir, 'stats.json'),
 				JSON.stringify(
