@@ -1,0 +1,36 @@
+name: Sync car and track catalogue
+
+on:
+  schedule:
+    - cron: '43 4 * * *' # daily, at night in Europe
+  workflow_dispatch:
+    inputs:
+      no_images:
+        description: 'Data only, skip downloading and converting preview images'
+        type: boolean
+        default: false
+
+concurrency:
+  group: content
+  cancel-in-progress: false
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    # Images are only downloaded again when the server's copy changed (ETag), so most runs
+    # are quick; the limit is for the first run or after many new mods.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Cars and tracks of all enabled servers
+        run: bun run scrape:content ${{ inputs.no_images && '--no-images' || '' }}
+        env:
+          # Supabase "Session pooler" connection string (GitHub runners have no IPv6).
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # For uploading the WebP previews to the public "content" storage bucket.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SCRAPER_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SCRAPER_SUPABASE_SERVICE_ROLE_KEY }}
