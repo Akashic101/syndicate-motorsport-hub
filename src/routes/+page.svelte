@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import FlagIcon from '@lucide/svelte/icons/flag';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
@@ -124,12 +125,12 @@
 
 <svelte:head>
 	<title>{site.name} · Sim racing community</title>
-	<meta
-		name="description"
-		content="Syndicate Motorsport is an Assetto Corsa sim racing community: weekly races, championships and results for {s?.drivers} drivers from {s?.nations} nations."
-	/>
 	<link rel="preload" href="/videos/intro-poster.webp" as="image" />
 </svelte:head>
+<Seo
+	title={site.name}
+	description="Syndicate Motorsport is an Assetto Corsa sim racing community: weekly races, championships and results for {s?.drivers} drivers from {s?.nations} nations."
+/>
 
 <section class="relative isolate flex min-h-[640px] flex-col overflow-hidden lg:min-h-[720px]">
 	{#if reduceMotion}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { trackFilter, trackSearch } from '#lib/analytics.ts';
 	import CarIcon from '@lucide/svelte/icons/car';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -124,6 +125,10 @@
 </script>
 
 <svelte:head><title>Cars · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title="Cars"
+	description="All cars raced on the Syndicate Motorsport servers, with specs and lap records."
+/>
 
 <PageHeader
 	title="Cars"

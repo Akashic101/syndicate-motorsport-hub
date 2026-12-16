@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { trackFilter } from '#lib/analytics.ts';
 	import { driverHref, sessionHref, resultsHref } from '#lib/links.ts';
 	import { goto } from '$app/navigation';
@@ -42,6 +43,10 @@
 </script>
 
 <svelte:head><title>Results · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title="Results"
+	description="Every race, qualifying and practice session on the Syndicate Motorsport servers."
+/>
 
 <PageHeader title="Results" description="{number(data.total)} sessions" />
 

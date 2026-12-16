@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import MapIcon from '@lucide/svelte/icons/map';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { replaceState } from '$app/navigation';
@@ -174,6 +175,10 @@
 </script>
 
 <svelte:head><title>Tracks · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title="Tracks"
+	description="All tracks raced on the Syndicate Motorsport servers, with lap records and results."
+/>
 
 <PageHeader
 	title="Tracks"

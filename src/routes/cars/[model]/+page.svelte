@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+	import { carOg } from '#lib/og.ts';
 	import CarIcon from '@lucide/svelte/icons/car';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import EmptyRow from '#lib/components/EmptyRow.svelte';
@@ -62,6 +64,11 @@
 </script>
 
 <svelte:head><title>{name} · Cars · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title={name}
+	description="Specs, lap records and results for the {name} at Syndicate Motorsport."
+	image={carOg(data.model, car?.laps)}
+/>
 
 <PageHeader
 	back={{ href: carsHref(), label: 'Cars' }}

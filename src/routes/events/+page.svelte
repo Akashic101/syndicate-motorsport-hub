@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { trackSearch } from '#lib/analytics.ts';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import LocalTime from '#lib/components/LocalTime.svelte';
@@ -42,6 +43,10 @@
 </script>
 
 <svelte:head><title>Events &amp; leagues · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title="Events & leagues"
+	description="Championships, leagues and open race nights at Syndicate Motorsport."
+/>
 
 <header class="mb-14 max-w-3xl">
 	<p class="eyebrow text-primary">Events &amp; leagues</p>

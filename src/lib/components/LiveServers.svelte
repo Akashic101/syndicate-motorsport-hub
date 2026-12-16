@@ -244,14 +244,6 @@
 																New PB
 															</Badge>
 														{/if}
-														{#if c?.firstTime}
-															<Badge
-																variant="outline"
-																title="No laps at this track in our results yet"
-															>
-																First time here
-															</Badge>
-														{/if}
 													</span>
 												</td>
 												<td class="hidden py-2 pr-2 text-muted-foreground md:table-cell">

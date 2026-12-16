@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
@@ -15,6 +16,10 @@
 </script>
 
 <svelte:head><title>Servers · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title="Servers"
+	description="The Syndicate Motorsport Assetto Corsa servers and what they run."
+/>
 
 <PageHeader title="Servers" description="Result pages that are imported every hour." />
 

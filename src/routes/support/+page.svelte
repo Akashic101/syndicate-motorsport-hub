@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import FlagIcon from '@lucide/svelte/icons/flag';
 	import MegaphoneIcon from '@lucide/svelte/icons/megaphone';
@@ -63,6 +64,10 @@
 </script>
 
 <svelte:head><title>Support us · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title="Support us"
+	description="Support Syndicate Motorsport on Patreon and keep the servers running."
+/>
 
 <header class="mb-14 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
 	<div class="max-w-2xl">

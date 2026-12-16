@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { untrack } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -57,6 +58,10 @@
 </script>
 
 <svelte:head><title>Drivers · Syndicate Motorsport</title></svelte:head>
+<Seo
+	title="Drivers"
+	description="Every driver on the Syndicate Motorsport servers: levels, Elo, wins and podiums."
+/>
 
 <header class="mb-8 max-w-3xl">
 	<p class="eyebrow text-primary">Community</p>

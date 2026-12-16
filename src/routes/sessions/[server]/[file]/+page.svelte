@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+	import { sessionOg } from '#lib/og.ts';
 	import { track as trackEvent, trackFilter } from '#lib/analytics.ts';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import PlayIcon from '@lucide/svelte/icons/play';
@@ -216,6 +218,11 @@
 		>{tracks.label(s.track_name, s.track_config)} · {s.event_name || s.type} · Syndicate Motorsport</title
 	>
 </svelte:head>
+<Seo
+	title="{tracks.label(s.track_name, s.track_config)} · {s.event_name || s.type}"
+	description="Results from {s.server.name}, {dateTime(s.date)}."
+	image={sessionOg(s.server.slug, s.file_name)}
+/>
 
 <PageHeader back={{ href: resultsHref(), label: 'Results' }}>
 	{#snippet eyebrow()}

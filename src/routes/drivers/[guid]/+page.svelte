@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+	import { driverOg } from '#lib/og.ts';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -83,6 +85,22 @@
 	<title>{data.name} · Drivers · Syndicate Motorsport</title>
 	{#if data.private}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
+{#if data.private}
+	<Seo title={data.name} description="Driver at Syndicate Motorsport" image={driverOg(data.guid)} />
+{:else}
+	<Seo
+		title={data.name}
+		description={[
+			lp ? `Level ${lp.level} ${lp.title}` : null,
+			`${data.driver.races ?? 0} races`,
+			`${data.driver.wins ?? 0} wins`,
+			`${data.driver.podiums ?? 0} podiums`
+		]
+			.filter(Boolean)
+			.join(' · ')}
+		image={driverOg(data.guid, data.driver.races, lp?.level)}
+	/>
+{/if}
 
 <a
 	href={driversHref()}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
 	import { goto } from '$app/navigation';
 	import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
 	import DriverPicker from '#lib/components/DriverPicker.svelte';
@@ -69,6 +70,10 @@
 		{data.a && data.b ? `${data.a.name} vs ${data.b.name}` : 'Compare drivers'} · Syndicate Motorsport
 	</title>
 </svelte:head>
+<Seo
+	title={data.a && data.b ? `${data.a.name} vs ${data.b.name}` : 'Compare drivers'}
+	description="Head to head: two Syndicate Motorsport drivers side by side."
+/>
 
 <header class="mb-8">
 	<p class="eyebrow text-primary">Head to head</p>

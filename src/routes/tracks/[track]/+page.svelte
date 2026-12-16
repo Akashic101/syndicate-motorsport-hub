@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+	import { trackOg } from '#lib/og.ts';
 	import { trackFilter } from '#lib/analytics.ts';
 	import {
 		carHref,
@@ -73,6 +75,14 @@
 <svelte:head>
 	<title>{tracks.label(data.track, data.config)} · Tracks · Syndicate Motorsport</title>
 </svelte:head>
+<Seo
+	title={tracks.label(data.track, data.config)}
+	description="Lap records, results and facts for {tracks.label(
+		data.track,
+		data.config
+	)} at Syndicate Motorsport."
+	image={trackOg(data.track, data.config, data.stats?.races)}
+/>
 
 <PageHeader
 	back={{ href: tracksHref(), label: 'Tracks' }}

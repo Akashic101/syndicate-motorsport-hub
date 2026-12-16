@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Seo from '#lib/components/Seo.svelte';
+	import { eventOg } from '#lib/og.ts';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import SectionTitle from '#lib/components/SectionTitle.svelte';
 	import { fmt, isSteamId, scoringRules } from '#lib/championships.ts';
@@ -44,11 +46,12 @@
 
 <svelte:head>
 	<title>{c.name} · Championships · Syndicate Motorsport</title>
-	<meta
-		name="description"
-		content="{c.name}: standings, points and results of all {data.rounds.length} rounds."
-	/>
 </svelte:head>
+<Seo
+	title={c.name}
+	description="{c.name}: standings, points and results of all {data.rounds.length} rounds."
+	image={eventOg(c.slug, Date.parse(c.updated_at))}
+/>
 
 <a
 	href={eventsHref()}
