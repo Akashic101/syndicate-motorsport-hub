@@ -16,7 +16,12 @@
 		downloadName?: string;
 	};
 
-	let { cards, title }: { cards: Card[]; title: string } = $props();
+	/** onprogress: called with the card number (1-based) each time a card further on is reached. */
+	let {
+		cards,
+		title,
+		onprogress
+	}: { cards: Card[]; title: string; onprogress?: (card: number) => void } = $props();
 
 	let scroller = $state<HTMLElement>();
 	let current = $state(0);
@@ -41,6 +46,15 @@
 		);
 		items.forEach((el) => io.observe(el));
 		return () => io.disconnect();
+	});
+
+	let furthest = 0;
+	$effect(() => {
+		const n = current + 1;
+		if (n > furthest) {
+			furthest = n;
+			onprogress?.(n);
+		}
 	});
 
 	function go(i: number) {

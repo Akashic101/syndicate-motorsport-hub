@@ -1950,6 +1950,40 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			wrapped_views: {
+				Row: {
+					cards_seen: number;
+					cards_total: number | null;
+					finished_at: string | null;
+					first_seen_at: string;
+					last_seen_at: string;
+					steam_guid: string;
+					views: number;
+					year: number;
+				};
+				ComputedFields: never;
+				Insert: {
+					cards_seen?: number;
+					cards_total?: number | null;
+					finished_at?: string | null;
+					first_seen_at?: string;
+					last_seen_at?: string;
+					steam_guid: string;
+					views?: number;
+					year: number;
+				};
+				Update: {
+					cards_seen?: number;
+					cards_total?: number | null;
+					finished_at?: string | null;
+					first_seen_at?: string;
+					last_seen_at?: string;
+					steam_guid?: string;
+					views?: number;
+					year?: number;
+				};
+				Relationships: [];
+			};
 			xp_rules: {
 				Row: {
 					key: string;
@@ -2377,6 +2411,14 @@ export type Database = {
 			};
 			can_rate_race: { Args: { p_car_model: string; p_session_id: number }; Returns: boolean };
 			current_steam_guid: { Args: Record<PropertyKey, never>; Returns: string };
+			record_wrapped_progress: {
+				Args: { p_card: number; p_guid: string; p_year: number };
+				Returns: undefined;
+			};
+			record_wrapped_view: {
+				Args: { p_cards: number; p_guid: string; p_year: number };
+				Returns: undefined;
+			};
 			refresh_driver_xp: { Args: Record<PropertyKey, never>; Returns: number };
 			refresh_stats: { Args: Record<PropertyKey, never>; Returns: undefined };
 			session_filter_options: {

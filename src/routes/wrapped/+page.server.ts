@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { readManifest, signFiles } from '#lib/server/wrapped.ts';
+import { adminClient } from '#lib/server/auth.ts';
 import {
 	cardLabel,
 	downloadName,
@@ -49,6 +50,11 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 		.filter((c) => c !== null);
 	const shareFile = manifest.files.find((f) => f.name === SHARE_FILE);
 	if (!cards.length) return { year, state: 'none' as const, guid, shared };
+
+	// Who has seen their Wrapped (admin overview). A failure here must not break the page.
+	await adminClient()
+		?.rpc('record_wrapped_view', { p_guid: guid, p_year: year, p_cards: cards.length })
+		.then(({ error: err }) => err && console.error('record_wrapped_view:', err.message));
 
 	return {
 		year,

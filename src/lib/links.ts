@@ -103,6 +103,10 @@ export function adminChampionshipsHref(): ResolvedPathname {
 	return resolve('/admin/championships');
 }
 
+export function adminWrappedHref(): ResolvedPathname {
+	return resolve('/admin/wrapped');
+}
+
 export function adminAchievementsHref(params: Params = {}): ResolvedPathname {
 	return resolve(`/admin/achievements${query(params)}` as `/admin/achievements?${string}`);
 }

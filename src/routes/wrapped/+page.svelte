@@ -13,6 +13,16 @@
 
 	let { data, form }: PageProps = $props();
 
+	/** How far the member got through their own cards, for the admin overview. */
+	function reportProgress(card: number) {
+		void fetch(resolve('/wrapped/progress'), {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ card }),
+			keepalive: true
+		}).catch(() => undefined);
+	}
+
 	let saving = $state(false);
 	let copied = $state(false);
 
@@ -92,7 +102,11 @@
 		</p>
 
 		<div class="mt-10">
-			<WrappedStory cards={data.cards} title="Your Wrapped {data.year}" />
+			<WrappedStory
+				cards={data.cards}
+				title="Your Wrapped {data.year}"
+				onprogress={reportProgress}
+			/>
 		</div>
 
 		<section aria-labelledby="share" class="mt-14 rounded-lg border bg-card p-6">

@@ -2,8 +2,14 @@
 	import FlagIcon from '@lucide/svelte/icons/flag';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
+	import GiftIcon from '@lucide/svelte/icons/gift';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { adminAchievementsHref, adminChampionshipsHref, adminCircuitsHref } from '#lib/links.ts';
+	import {
+		adminAchievementsHref,
+		adminChampionshipsHref,
+		adminCircuitsHref,
+		adminWrappedHref
+	} from '#lib/links.ts';
 </script>
 
 <svelte:head>
@@ -52,6 +58,20 @@
 				<span class="block font-bold">Championships</span>
 				<span class="text-sm text-muted-foreground">
 					Upload the poster of a championship or special event.
+				</span>
+			</span>
+		</a>
+	</li>
+	<li>
+		<a
+			href={adminWrappedHref()}
+			class="flex h-full gap-4 rounded-lg border bg-card p-5 hover:border-primary"
+		>
+			<GiftIcon class="size-6 shrink-0 text-primary" />
+			<span>
+				<span class="block font-bold">Wrapped views</span>
+				<span class="text-sm text-muted-foreground">
+					Who has seen their Wrapped, how far they clicked, and who hasn't opened it yet.
 				</span>
 			</span>
 		</a>
