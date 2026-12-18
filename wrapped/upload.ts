@@ -192,11 +192,9 @@ async function main() {
 		(g) => /^\d{17}$/.test(g) && existsSync(join(root, g, 'stats.json'))
 	);
 
-	const discordSql = process.env.DISCORD_DATABASE_URL
-		? connectUrl('DISCORD_DATABASE_URL', process.env.DISCORD_DATABASE_URL)
-		: null;
-	const links = await loadAllDiscordLinks(discordSql);
-	await discordSql?.end();
+	const sql = connectUrl('DATABASE_URL', process.env.DATABASE_URL);
+	const links = await loadAllDiscordLinks(sql);
+	await sql.end();
 
 	if (key) await ensureBucket();
 	console.log(

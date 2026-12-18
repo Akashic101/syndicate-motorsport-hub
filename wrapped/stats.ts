@@ -331,11 +331,9 @@ export async function ratingStats(
 	cfg: WrappedConfig,
 	guid: string
 ): Promise<RatingStats | null> {
+	// Ratings and ELO history are mirrored hourly from the old project (sync:legacy).
 	const [d] = await sql<{ elo: number | null; license: string | null; sr: string | null }[]>`
-		select coalesce(dr.elo, dd.elo)::int elo, coalesce(dr.license, dd.license) license, coalesce(dr.safety_rating, dd.safety_rating) sr
-		from (select ${guid}::text g) x
-		left join public.drivers dr on dr.driver_guid = x.g
-		left join public.driver_data dd on dd.driver_guid = x.g`;
+		select elo, license, safety_rating sr from public.driver_ratings where driver_guid = ${guid}`;
 	const changes = await sql<{ c: number }[]>`
 		select elo_change::float c from public.elo_changes
 		where driver_guid = ${guid} and platform = 'AC' and date >= ${cfg.from} and date < ${cfg.until} order by date, id`;
@@ -343,9 +341,9 @@ export async function ratingStats(
 		select count(*) filter (where unlocked_at >= ${cfg.from} and unlocked_at < ${cfg.until})::int y, count(*)::int a
 		from public.driver_achievements where driver_guid = ${guid}`;
 	const [rarest] = await sql<{ name: string; holders: number; of: number }[]>`
-		select a.name, (select count(distinct x.driver_guid) from public.driver_achievements x where x.achievement_id = a.id)::int holders,
+		select a.name, (select count(distinct x.driver_guid) from public.driver_achievements x where x.achievement_key = a.key)::int holders,
 			(select count(distinct driver_guid) from public.driver_achievements)::int "of"
-		from public.driver_achievements d join public.achievements a on a.id = d.achievement_id
+		from public.driver_achievements d join public.achievements a on a.key = d.achievement_key
 		where d.driver_guid = ${guid} and d.unlocked_at >= ${cfg.from} and d.unlocked_at < ${cfg.until}
 		order by 2, a.level desc nulls last limit 1`;
 	if (!d?.elo && changes.length === 0 && !ach?.a) return null;
@@ -424,18 +422,18 @@ export async function discordStats(
 		select (select count(*) from x where s > ${t.msgs})::int + 1 rank, (select count(*) from x)::int members`;
 	const channels = await sql<{ name: string; n: number }[]>`
 		select c.name, sum(a.message_count)::int n from discord.channel_activity a join discord.channels c on c.id = a.channel_id
-		where a.member_id = ${id} and a.date >= ${cfg.discordFrom} and a.date < ${cfg.discordUntil} group by 1 order by 2 desc limit 10`;
+		where a.member_id = ${id} and a.date >= ${cfg.discordFrom} and a.date < ${cfg.discordUntil} group by 1 order by 2 desc, 1 limit 10`;
 	const topChannel = channels.find((c) => !cfg.hiddenChannels.test(c.name));
 	const [hour] = await sql<{ h: number }[]>`
 		select extract(hour from created_at at time zone ${cfg.timeZone})::int h, count(*) from discord.messages
-		where member_id = ${id} and created_at >= ${cfg.discordFrom}::date and created_at < ${cfg.discordUntil}::date group by 1 order by 2 desc limit 1`;
+		where member_id = ${id} and created_at >= ${cfg.discordFrom}::date and created_at < ${cfg.discordUntil}::date group by 1 order by 2 desc, 1 limit 1`;
 	const [weekday] = await sql<{ d: number }[]>`
 		select extract(isodow from created_at at time zone ${cfg.timeZone})::int d, count(*) from discord.messages
-		where member_id = ${id} and created_at >= ${cfg.discordFrom}::date and created_at < ${cfg.discordUntil}::date group by 1 order by 2 desc limit 1`;
+		where member_id = ${id} and created_at >= ${cfg.discordFrom}::date and created_at < ${cfg.discordUntil}::date group by 1 order by 2 desc, 1 limit 1`;
 	const emojis = await sql<{ emoji_name: string; emoji_id: string | null; n: number }[]>`
 		select emoji_name, emoji_id, count(*)::int n from discord.reactions
 		where member_id = ${id} and created_at >= ${cfg.discordFrom}::date and created_at < ${cfg.discordUntil}::date
-		group by 1, 2 order by 3 desc limit 3`;
+		group by 1, 2 order by 3 desc, min(created_at) limit 3`;
 	const inWindow = (table?: string) => {
 		const col = table ? sql`${sql(table)}.created_at` : sql`created_at`;
 		return sql`${col} >= ${cfg.discordFrom}::date and ${col} < ${cfg.discordUntil}::date`;
@@ -458,7 +456,7 @@ export async function discordStats(
 			p.sent, p.received
 		from pairs p join discord.members m on m.id = p.other
 		where not exists (select 1 from discord.member_join_leave_history h where h.discord_id = m.discord_id and h.is_bot)
-		order by p.sent + p.received desc limit 1`;
+		order by p.sent + p.received desc, m.discord_id limit 1`;
 	const hourRows = await sql<{ h: number; n: number }[]>`
 		select extract(hour from created_at at time zone ${cfg.timeZone})::int h, count(*)::int n
 		from discord.messages where member_id = ${id} and ${inWindow()} group by 1`;

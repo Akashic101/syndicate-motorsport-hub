@@ -3,8 +3,8 @@ import type { Sql } from 'postgres';
 
 /**
  * Steam GUID → Discord ID links, from two sources:
- *  1. public.steam_discord_id_map in the Discord project: links members registered themselves.
- *     These win over everything else.
+ *  1. Links members confirmed themselves (site accounts, then the old project's links; see
+ *     loadRegisteredLinks). These win over everything else.
  *  2. The reviewed match file (.cache/wrapped/discord-matches.tsv): rows marked "high" or
  *     "confirmed" with a discord_id, for drivers without a registered link.
  */
@@ -41,11 +41,18 @@ export function loadDiscordLinks(file = '.cache/wrapped/discord-matches.tsv'): M
 	return links;
 }
 
-/** Links members registered themselves (Discord project, public.steam_discord_id_map). */
+/**
+ * Links members confirmed themselves: accounts on the site (signed in with Discord, Steam
+ * linked), then the old project's links (legacy_steam_links, mirrored by sync:legacy) for
+ * drivers who haven't signed in yet.
+ */
 export async function loadRegisteredLinks(sql: Sql): Promise<Map<string, string>> {
 	const rows = await sql<{ steam: string; discord: string }[]>`
-		select distinct on (trim(steamid64)) trim(steamid64) steam, trim(discordid) discord
-		from public.steam_discord_id_map order by trim(steamid64), created_at desc`;
+		select steam_guid steam, discord_id discord from public.accounts where steam_guid is not null
+		union all
+		select l.steam_guid, l.discord_id from public.legacy_steam_links l
+		where not exists (
+			select 1 from public.accounts a where a.steam_guid = l.steam_guid or a.discord_id = l.discord_id)`;
 	const links = new Map<string, string>();
 	for (const r of rows) {
 		// Straight from the database, so no Excel rounding: trailing zeros are a real ID here.
@@ -56,9 +63,8 @@ export async function loadRegisteredLinks(sql: Sql): Promise<Map<string, string>
 }
 
 /** Registered links first, then reviewed name matches for everyone else. */
-export async function loadAllDiscordLinks(sql: Sql | null): Promise<Map<string, string>> {
+export async function loadAllDiscordLinks(sql: Sql): Promise<Map<string, string>> {
 	const links = loadDiscordLinks();
-	if (!sql) return links;
 	const registered = await loadRegisteredLinks(sql);
 	let replaced = 0;
 	for (const [guid, discordId] of registered) {

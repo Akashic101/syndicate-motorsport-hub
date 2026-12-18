@@ -5,7 +5,8 @@
  *   bun run wrapped                                every driver who drove in the period
  *   options: --year 2026 --until 2026-12-14 --out .cache/wrapped/out --stats-only
  *
- * Reads DATABASE_URL (results) and DISCORD_DATABASE_URL (Discord project, read-only).
+ * Reads DATABASE_URL only (read-only): results, ratings, achievements, account links and the
+ * Discord bot's log (discord schema).
  * Nothing is uploaded yet: images are written to --out/<year>/<guid>/.
  */
 import { existsSync } from 'node:fs';
@@ -38,9 +39,6 @@ const { values } = parseArgs({
 const year = Number(values.year);
 const cfg = configFor(year, values.until ?? `${year}-12-14`);
 const results = connectUrl('DATABASE_URL', process.env.DATABASE_URL);
-const discord = process.env.DISCORD_DATABASE_URL
-	? connectUrl('DISCORD_DATABASE_URL', process.env.DISCORD_DATABASE_URL)
-	: null;
 
 async function driversToRender(): Promise<{ guid: string; name: string }[]> {
 	const from = results`(${cfg.from}::date::timestamp at time zone ${cfg.timeZone})`;
@@ -66,7 +64,7 @@ async function driversToRender(): Promise<{ guid: string; name: string }[]> {
 }
 
 async function main() {
-	const links = await loadAllDiscordLinks(discord);
+	const links = await loadAllDiscordLinks(results);
 	const drivers = await driversToRender();
 	// Discord ID → driver name, so another member shows up under the name people race with.
 	const linkedNames = await results<
@@ -84,12 +82,11 @@ async function main() {
 			const t0 = Date.now();
 			const racing = await racingStats(results, cfg, d.guid, prettyName);
 			if (!racing) continue;
-			const rating = discord ? await ratingStats(discord, cfg, d.guid) : null;
+			const rating = await ratingStats(results, cfg, d.guid);
 			const discordId = links.get(d.guid);
-			const disc =
-				discord && discordId
-					? await discordStats(discord, cfg, discordId, (id) => discordNames.get(id))
-					: null;
+			const disc = discordId
+				? await discordStats(results, cfg, discordId, (id) => discordNames.get(id))
+				: null;
 			const dir = resolve(join(values.out, String(year), d.guid));
 			await mkdir(dir, { recursive: true });
 			const me = everyone.find((m) => m.guid === d.guid);
@@ -127,14 +124,9 @@ try {
 	await main();
 } catch (e) {
 	console.error(
-		redact(
-			e instanceof Error ? (e.stack ?? e.message) : String(e),
-			process.env.DATABASE_URL,
-			process.env.DISCORD_DATABASE_URL
-		)
+		redact(e instanceof Error ? (e.stack ?? e.message) : String(e), process.env.DATABASE_URL)
 	);
 	process.exitCode = 1;
 } finally {
 	await results.end();
-	await discord?.end();
 }
