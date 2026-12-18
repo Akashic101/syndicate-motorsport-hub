@@ -271,6 +271,17 @@ describe('parseSession version 7', () => {
 		expect(p.penalties[0]!.given_at?.toISOString()).toBe('2024-03-23T21:15:43.191Z');
 	});
 
+	it('works out race consistency per driver, as simresults.net does', () => {
+		const lap = (ms: number) => ({ ...v7.Laps![0]!, LapTime: ms });
+		const raced = parseSession(
+			{ ...v7, Laps: [lap(120_000), lap(90_000), lap(90_600), lap(91_200)] },
+			{ fileName: '2026_12_8_22_21_RACE', baseUrl: BASE }
+		);
+		// Bob: best 90.0, average of the counted laps 90.9 → 99.00%; Alice has no laps.
+		expect(raced.results.map((r) => r.consistency_pct)).toEqual([99, null, 99]);
+		expect(p.results.map((r) => r.consistency_pct)).toEqual([null, null, null]);
+	});
+
 	it('reads weather and unix timestamps', () => {
 		const lap = p.laps[0]!;
 		expect(lap).toMatchObject({

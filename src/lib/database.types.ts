@@ -1623,6 +1623,7 @@ export type Database = {
 					car_id: number | null;
 					car_model: string | null;
 					class_id: string | null;
+					consistency_pct: number | null;
 					disqualified: boolean;
 					driver_guid: string | null;
 					driver_name: string | null;
@@ -1643,6 +1644,7 @@ export type Database = {
 					car_id?: number | null;
 					car_model?: string | null;
 					class_id?: string | null;
+					consistency_pct?: number | null;
 					disqualified?: boolean;
 					driver_guid?: string | null;
 					driver_name?: string | null;
@@ -1662,6 +1664,7 @@ export type Database = {
 					car_id?: number | null;
 					car_model?: string | null;
 					class_id?: string | null;
+					consistency_pct?: number | null;
 					disqualified?: boolean;
 					driver_guid?: string | null;
 					driver_name?: string | null;

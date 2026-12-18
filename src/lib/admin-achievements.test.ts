@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	formValues,
 	iconProblem,
 	keyFromName,
 	parseAchievementForm,
@@ -52,6 +53,16 @@ describe('parseAchievementForm', () => {
 		expect(safety.ok).toBe(false);
 	});
 
+	it('takes the consistency threshold as a percent and keeps it in hundredths', () => {
+		const p = parseAchievementForm(form({ ...base, rule: 'consistency', threshold: '99.5' }));
+		expect(p.ok && p.value.threshold).toBe(9950);
+		const tooHigh = parseAchievementForm(form({ ...base, rule: 'consistency', threshold: '101' }));
+		expect(!tooHigh.ok && tooHigh.errors.threshold).toMatch(/percentage/);
+		expect(formValues(form({ ...base, rule: 'consistency', threshold: '99.25' })).threshold).toBe(
+			9925
+		);
+	});
+
 	it('rejects unknown choices and bad keys', () => {
 		const p = parseAchievementForm(
 			form({ ...base, key: 'Bad Key', category: 'nope', level: '9', rule: 'laps', threshold: '5' })
@@ -68,6 +79,8 @@ describe('labels', () => {
 		expect(ruleLabel(null, null)).toBe('By hand only');
 		expect(ruleValue('safety', 4)).toBe('S');
 		expect(ruleValue('wins', 12)).toBe('12');
+		expect(ruleLabel('consistency', 9950)).toBe('Automatic: race consistency 99.50%');
+		expect(ruleValue('consistency', 9973)).toBe('99.73%');
 		expect(keyFromName('Fast Lapper! Über')).toBe('fast_lapper_uber');
 	});
 });

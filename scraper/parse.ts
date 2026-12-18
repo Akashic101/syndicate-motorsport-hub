@@ -1,3 +1,4 @@
+import { consistencyByDriver } from '../src/lib/consistency.ts';
 import type { RawDriver, RawSession } from './types.ts';
 
 /** Columns of public.sessions that come from the file. */
@@ -55,6 +56,8 @@ export interface ResultRow {
 	ballast_kg: number | null;
 	restrictor: number | null;
 	class_id: string | null;
+	/** Race consistency in percent as simresults.net shows it; null when it has none. */
+	consistency_pct: number | null;
 }
 
 export interface LapRow {
@@ -302,7 +305,8 @@ export function parseSession(raw: RawSession, opts: ParseOptions): ParsedSession
 			disqualified: r.Disqualified ?? false,
 			ballast_kg: int(r.BallastKG),
 			restrictor: int(r.Restrictor),
-			class_id: classId(r.ClassID)
+			class_id: classId(r.ClassID),
+			consistency_pct: null
 		};
 	});
 
@@ -387,6 +391,11 @@ export function parseSession(raw: RawSession, opts: ParseOptions): ParsedSession
 		bop_cleared_in_num_laps: int(p.BoPClearedInNumLaps),
 		raw: JSON.stringify(p)
 	}));
+
+	// Consistency per driver name, from the laps in file order (as simresults.net does it).
+	const consistency = consistencyByDriver(laps);
+	for (const r of results)
+		r.consistency_pct = r.driver_name ? (consistency.get(r.driver_name)?.percent ?? null) : null;
 
 	const resultGuids = new Set(results.map((r) => r.driver_guid).filter((g) => g !== null));
 	const carGuids = new Set(cars.map((c) => c.driver_guid).filter((g) => g !== null));

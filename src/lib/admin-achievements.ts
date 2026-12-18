@@ -8,7 +8,8 @@ export const RULES = [
 	'clean_laps',
 	'tracks',
 	'cars',
-	'safety'
+	'safety',
+	'consistency'
 ] as const;
 export const LEVELS = ['Bronze', 'Silver', 'Gold', 'Platinum'] as const;
 export const SAFETY = ['C', 'B', 'A', 'S'] as const;
@@ -20,23 +21,40 @@ const RULE_WORDS: Record<(typeof RULES)[number], string> = {
 	clean_laps: 'clean laps',
 	tracks: 'tracks raced',
 	cars: 'cars raced',
-	safety: 'safety rating'
+	safety: 'safety rating',
+	consistency: 'race consistency'
 };
 
 export function ruleName(rule: string): string {
 	return RULE_WORDS[rule as (typeof RULES)[number]] ?? rule;
 }
 
-/** "Automatic: 50 races", "Automatic: safety rating A" or "By hand only". */
+/**
+ * "Automatic: 50 races", "Automatic: safety rating A", "Automatic: race consistency 99.50%"
+ * or "By hand only".
+ */
 export function ruleLabel(rule: string | null, threshold: number | null): string {
 	if (!rule || threshold == null) return 'By hand only';
-	if (rule === 'safety') return `Automatic: safety rating ${SAFETY[threshold - 1] ?? threshold}`;
+	if (rule === 'safety' || rule === 'consistency')
+		return `Automatic: ${ruleName(rule)} ${ruleValue(rule, threshold)}`;
 	return `Automatic: ${threshold} ${ruleName(rule)}`;
 }
 
-/** A counted value as the rule says it: 52 → "52", safety 3 → "A". */
+/**
+ * A counted value as the rule says it: 52 → "52", safety 3 → "A", consistency 9950 → "99.50%"
+ * (consistency is counted in hundredths of a percent: the best finished race).
+ */
 export function ruleValue(rule: string | null, value: number): string {
-	return rule === 'safety' ? (SAFETY[value - 1] ?? String(value)) : String(value);
+	if (rule === 'safety') return SAFETY[value - 1] ?? String(value);
+	if (rule === 'consistency') return `${(value / 100).toFixed(2)}%`;
+	return String(value);
+}
+
+/** The consistency threshold as typed in the form, a percent ("99.5"), in hundredths (9950). */
+function percentToHundredths(raw: string): number | null {
+	if (!raw) return null;
+	const n = Number(raw);
+	return Number.isFinite(n) ? Math.round(n * 100) : NaN;
 }
 
 export interface AchievementInput {
@@ -80,7 +98,12 @@ export function parseAchievementForm(form: FormData): Parsed {
 	const level = Number(text(form, 'level'));
 	const rule = text(form, 'rule') || null;
 	const thresholdRaw = text(form, 'threshold');
-	const threshold = thresholdRaw ? Number(thresholdRaw) : null;
+	const threshold =
+		rule === 'consistency'
+			? percentToHundredths(thresholdRaw)
+			: thresholdRaw
+				? Number(thresholdRaw)
+				: null;
 	const sortRaw = text(form, 'sort_order');
 	const sort_order = sortRaw ? Number(sortRaw) : 0;
 
@@ -94,10 +117,14 @@ export function parseAchievementForm(form: FormData): Parsed {
 	if (rule !== null && !(RULES as readonly string[]).includes(rule))
 		errors.rule = 'Pick what it counts.';
 	if (rule) {
-		const max = rule === 'safety' ? 4 : 1_000_000;
+		const max = rule === 'safety' ? 4 : rule === 'consistency' ? 10_000 : 1_000_000;
 		if (threshold === null || !Number.isInteger(threshold) || threshold < 1 || threshold > max)
 			errors.threshold =
-				rule === 'safety' ? 'Pick the safety rating needed.' : 'Enter a whole number of 1 or more.';
+				rule === 'safety'
+					? 'Pick the safety rating needed.'
+					: rule === 'consistency'
+						? 'Enter a percentage between 0.01 and 100.'
+						: 'Enter a whole number of 1 or more.';
 	}
 	if (!Number.isInteger(sort_order) || Math.abs(sort_order) > 1_000_000)
 		errors.sort_order = 'Enter a whole number.';
@@ -143,7 +170,10 @@ export function formValues(form: FormData): Partial<AchievementInput> {
 		level: num('level'),
 		hidden: form.get('hidden') === 'on',
 		rule: text(form, 'rule') || null,
-		threshold: num('threshold') ?? null,
+		threshold:
+			text(form, 'rule') === 'consistency'
+				? (percentToHundredths(text(form, 'threshold')) ?? null)
+				: (num('threshold') ?? null),
 		sort_order: num('sort_order')
 	};
 }

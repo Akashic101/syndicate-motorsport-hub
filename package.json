@@ -32,7 +32,8 @@
 		"sync:calendar": "bun scraper/calendar.ts",
 		"sync:championships": "bun scraper/championships.ts",
 		"sync:circuits": "bun scraper/circuits.ts",
-		"sync:xp": "bun scraper/xp.ts"
+		"sync:xp": "bun scraper/xp.ts",
+		"sync:consistency": "bun scraper/consistency.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

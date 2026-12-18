@@ -27,6 +27,7 @@
 	import SessionBadge from '#lib/components/SessionBadge.svelte';
 	import RaceRatings from '#lib/components/RaceRatings.svelte';
 	import { dateTime, lapTime, number, raceTime, sector } from '#lib/format.ts';
+	import { consistencyByDriver } from '#lib/consistency.ts';
 	import { getTrackNames, yearLabel } from '#lib/tracks.ts';
 	import { getCarNames } from '#lib/cars.ts';
 	import type { PageProps } from './$types';
@@ -54,6 +55,12 @@
 		Math.min(...data.results.map((r) => r.best_lap_ms ?? Infinity).filter(Number.isFinite))
 	);
 	const leader = $derived(data.results[0]);
+
+	// As simresults.net calculates it: per driver name, from the laps in file order.
+	const consistency = $derived(consistencyByDriver(data.laps));
+	const bestConsistency = $derived(
+		Math.max(...[...consistency.values()].map((c) => c.percent ?? -Infinity))
+	);
 
 	const nations = $derived(new Map(data.cars.map((c) => [c.driver_guid, c.driver_nation])));
 	// Team per entry: by driver + car, falling back to the driver's first entry.
@@ -305,6 +312,7 @@
 					<Table.Head class="text-right">Laps</Table.Head>
 					<Table.Head class="text-right">{isRace ? 'Time / gap' : 'Gap'}</Table.Head>
 					<Table.Head class="text-right">Best lap</Table.Head>
+					<Table.Head class="text-right">Consistency</Table.Head>
 					{#if isRace}<Table.Head class="text-right">Grid</Table.Head>{/if}
 					{#if hasXp}<Table.Head class="text-right">XP</Table.Head>{/if}
 					<Table.Head>Notes</Table.Head>
@@ -314,6 +322,7 @@
 				{#each data.results as r (r.position)}
 					{@const k = key(r.driver_guid, r.car_id)}
 					{@const team = teamOf(r.driver_guid, r.car_id)}
+					{@const cons = r.driver_name ? consistency.get(r.driver_name) : undefined}
 					<Table.Row
 						class="cursor-pointer {k === selected ? 'bg-primary/10 hover:bg-primary/15' : ''}"
 						onclick={() => {
@@ -353,6 +362,16 @@
 						>
 							{lapTime(r.best_lap_ms)}
 						</Table.Cell>
+						<Table.Cell
+							class="text-right num {cons?.percent === bestConsistency
+								? 'font-semibold text-foreground'
+								: 'text-muted-foreground'}"
+							title={cons
+								? `Average lap ${cons.seconds.toFixed(4)} s slower than the best lap`
+								: undefined}
+						>
+							{cons?.percent != null ? `${cons.percent.toFixed(2)}%` : '–'}
+						</Table.Cell>
 						{#if isRace}
 							<Table.Cell class="text-right text-muted-foreground num">
 								{r.grid_position ?? '–'}
@@ -387,8 +406,9 @@
 			</Table.Body>
 		</TableCard>
 		<p class="mt-2 text-xs text-muted-foreground">
-			<span class="text-fastest">●</span> fastest lap of the session. Click a row to show that driver's
-			laps below.
+			<span class="text-fastest">●</span> fastest lap of the session. Consistency compares a driver's
+			average lap with their best, as on simresults.net: the first lap, laps with cuts and laps 21 s or
+			more off their best are left out. Click a row to show that driver's laps below.
 		</p>
 	{/if}
 </section>

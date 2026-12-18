@@ -161,6 +161,22 @@
 								Safety rating {s}
 							</option>{/each}
 					</select>
+				{:else if rule === 'consistency'}
+					<div class="flex items-center gap-2">
+						<input
+							id="threshold"
+							name="threshold"
+							type="number"
+							min="0.01"
+							max="100"
+							step="0.01"
+							required
+							value={values.threshold != null ? (values.threshold / 100).toFixed(2) : '99.50'}
+							class={field}
+							aria-invalid={!!errors.threshold}
+						/>
+						<span class="text-sm text-muted-foreground">% in a finished race</span>
+					</div>
 				{:else}
 					<input
 						id="threshold"
