@@ -135,6 +135,52 @@ export const actions: Actions = {
 	},
 
 	/**
+	 * Gives one achievement to several drivers at once: the picked ones plus any Steam ids
+	 * pasted in (anywhere in the text). Drivers who already have it are skipped.
+	 */
+	awardMany: async ({ request, locals }) => {
+		const form = await request.formData();
+		const key = form.get('key');
+		if (typeof key !== 'string' || !key)
+			return fail(400, { many: true, message: 'Pick an achievement.' });
+		const text = form.get('pasted');
+		const pasted = (typeof text === 'string' ? text : '').match(/\b7656119\d{10}\b/g) ?? [];
+		const guids = [...new Set([...form.getAll('driver').map(String), ...pasted].filter(isSteamId))];
+		if (!guids.length) return fail(400, { many: true, message: 'Add at least one driver.' });
+		if (guids.length > 500)
+			return fail(400, { many: true, message: 'At most 500 drivers at once.' });
+
+		const db = writer();
+		const { data: known, error: knownErr } = await db
+			.from('driver_stats')
+			.select('guid')
+			.in('guid', guids);
+		if (knownErr) return fail(500, { many: true, message: `Saving failed: ${knownErr.message}` });
+		const found = new Set((known ?? []).map((d) => d.guid));
+		const valid = guids.filter((g) => found.has(g));
+		const unknown = guids.filter((g) => !found.has(g));
+		if (!valid.length)
+			return fail(400, {
+				many: true,
+				message: 'None of these drivers has results on our servers.'
+			});
+
+		const { data, error: err } = await db.rpc('admin_award_achievements', {
+			p_guids: valid,
+			p_keys: valid.map(() => key),
+			p_source: 'admin',
+			p_by: (await modName(locals)) ?? ''
+		});
+		if (err?.code === '23503')
+			return fail(400, { many: true, message: 'That achievement does not exist.' });
+		if (err) return fail(500, { many: true, message: `Saving failed: ${err.message}` });
+		return {
+			many: true,
+			awardedMany: { key, awarded: data ?? 0, already: valid.length - (data ?? 0), unknown }
+		};
+	},
+
+	/**
 	 * Takes an achievement away (any source). It's unpinned, and neither the hourly scrape nor
 	 * the old site's sync gives it back until a mod awards it again.
 	 */

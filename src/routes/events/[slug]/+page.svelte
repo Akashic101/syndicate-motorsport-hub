@@ -3,6 +3,8 @@
 	import { eventOg } from '#lib/og.ts';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import SectionTitle from '#lib/components/SectionTitle.svelte';
+	import TrophyCase, { type TrophyItem } from '#lib/components/TrophyCase.svelte';
+	import { trophyLabel } from '#lib/trophies.ts';
 	import { fmt, isSteamId, scoringRules } from '#lib/championships.ts';
 	import { day } from '#lib/format.ts';
 	import { site } from '#lib/site.ts';
@@ -40,6 +42,25 @@
 			: []
 	);
 	const champion = $derived(c.status === 'finished' ? standings[0] : undefined);
+	// The trophies for P1 to P3, with who won them (in the class shown) once it's finished.
+	const trophies = $derived(
+		data.trophies.map((t): TrophyItem => {
+			const holder =
+				c.status === 'finished' ? standings.find((s) => s.standing === t.position) : undefined;
+			return {
+				key: t.id,
+				modelUrl: t.modelUrl,
+				position: t.position,
+				label: trophyLabel({ position: t.position, championship: c }),
+				title: holder?.driver_name ?? 'Still to be won',
+				subtitle: holder?.team_name ?? undefined,
+				links:
+					holder && isSteamId(holder.driver_guid)
+						? [{ href: driverHref(holder.driver_guid), label: `${holder.driver_name}'s profile` }]
+						: []
+			};
+		})
+	);
 	const podium = (p: number) =>
 		p === 1 ? 'text-primary' : p === 2 ? 'text-foreground' : 'text-muted-foreground';
 </script>
@@ -171,6 +192,17 @@
 			</button>
 		{/each}
 	</div>
+{/if}
+
+{#if trophies.length}
+	<section aria-labelledby="trophies" class="mb-12">
+		<div class="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+			<h2 id="trophies" class="eyebrow">Trophies</h2>
+		</div>
+		<div class="max-w-xl">
+			<TrophyCase label="Trophies of {c.name}" {trophies} />
+		</div>
+	</section>
 {/if}
 
 <div class="grid gap-14 lg:grid-cols-[minmax(0,1fr)_340px]">

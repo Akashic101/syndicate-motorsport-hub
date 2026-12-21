@@ -10,7 +10,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	{ ignores: ['src/lib/database.types.ts', 'src/lib/components/ui/**'] }, // generated: db:types and shadcn-svelte
+	{ ignores: ['src/lib/database.types.ts', 'src/lib/components/ui/**', 'static/**'] }, // generated: db:types and shadcn-svelte; static files are served as they are
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,

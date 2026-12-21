@@ -6,6 +6,8 @@ import { supabase } from '#lib/server/supabase.ts';
 import { achievementTiles, showcase } from '#lib/achievements.ts';
 import { careerSummary, seasons, topCounts } from '#lib/career.ts';
 import { profileLinks } from '#lib/socials.ts';
+import { driverTrophies } from '#lib/server/trophies.ts';
+import { trophyCase } from '#lib/trophies.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, setHeaders }) => {
@@ -14,7 +16,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		supabase
 			.from('driver_settings')
 			.select(
-				'display_name, nation, profile_public, pinned_achievements, wrapped_shared, bio, youtube, twitch, bluesky, show_steam, hardware'
+				'display_name, nation, profile_public, pinned_achievements, pinned_trophies, wrapped_shared, bio, youtube, twitch, bluesky, show_steam, hardware'
 			)
 			.eq('steam_guid', params.guid)
 			.maybeSingle()
@@ -32,42 +34,54 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		return { private: true as const, guid: params.guid, name };
 	}
 
-	const [races, bests, servers, standings, achievements, unlocks, shares, rating, level, xpEvents] =
-		await Promise.all([
-			driverRaces(params.guid),
-			driverBestLaps(params.guid),
-			supabase.from('servers').select('id, name'),
-			supabase
-				.from('championship_standings')
-				.select('championship_id, team_name, standing, points, wins, starts')
-				.eq('driver_guid', params.guid),
-			supabase
-				.from('achievements')
-				.select('key, name, description, level, hidden, icon_url, sort_order'),
-			supabase
-				.from('driver_achievements')
-				.select('achievement_key, unlocked_at')
-				.eq('driver_guid', params.guid),
-			supabase.from('achievement_stats').select('key, share'),
-			// ELO and safety rating come from the old project (hourly copy); not every driver has one.
-			supabase
-				.from('driver_rating_stats')
-				.select(
-					'elo, start_elo, peak_elo, rank, percentile_rank, rated_drivers, license, safety_rating'
-				)
-				.eq('driver_guid', params.guid)
-				.maybeSingle(),
-			supabase.from('driver_levels').select('*').eq('driver_guid', params.guid).maybeSingle(),
-			// The latest XP, with what each entry was for.
-			supabase
-				.from('driver_xp_events')
-				.select(
-					'source, ref, xp, earned_at, achievement_key, detail, session:sessions(track_name, track_config, type, file_name, server:servers(slug)), championship:championships(slug, name)'
-				)
-				.eq('driver_guid', params.guid)
-				.order('earned_at', { ascending: false })
-				.limit(10)
-		]);
+	const [
+		races,
+		bests,
+		servers,
+		standings,
+		achievements,
+		unlocks,
+		shares,
+		rating,
+		level,
+		xpEvents,
+		trophies
+	] = await Promise.all([
+		driverRaces(params.guid),
+		driverBestLaps(params.guid),
+		supabase.from('servers').select('id, name'),
+		supabase
+			.from('championship_standings')
+			.select('championship_id, team_name, standing, points, wins, starts')
+			.eq('driver_guid', params.guid),
+		supabase
+			.from('achievements')
+			.select('key, name, description, level, hidden, icon_url, sort_order'),
+		supabase
+			.from('driver_achievements')
+			.select('achievement_key, unlocked_at')
+			.eq('driver_guid', params.guid),
+		supabase.from('achievement_stats').select('key, share'),
+		// ELO and safety rating come from the old project (hourly copy); not every driver has one.
+		supabase
+			.from('driver_rating_stats')
+			.select(
+				'elo, start_elo, peak_elo, rank, percentile_rank, rated_drivers, license, safety_rating'
+			)
+			.eq('driver_guid', params.guid)
+			.maybeSingle(),
+		supabase.from('driver_levels').select('*').eq('driver_guid', params.guid).maybeSingle(),
+		// The latest XP, with what each entry was for.
+		supabase
+			.from('driver_xp_events')
+			.select(
+				'source, ref, xp, earned_at, achievement_key, detail, session:sessions(track_name, track_config, type, file_name, server:servers(slug)), championship:championships(slug, name)'
+			)
+			.eq('driver_guid', params.guid)
+			.order('earned_at', { ascending: false })
+			.limit(10),
+		driverTrophies(supabase, params.guid)
+	]);
 
 	// Place among all drivers with XP (1 = most XP).
 	const levelRow = must(level);
@@ -132,6 +146,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		rating: must(rating),
 		achievements: tiles,
 		showcase: showcase(tiles, settings.data?.pinned_achievements ?? []),
+		trophies: trophyCase(trophies, settings.data?.pinned_trophies ?? []),
 		wrappedShared: settings.data?.wrapped_shared ?? false,
 		bio: settings.data?.bio ?? null,
 		links: profileLinks(settings.data, params.guid),

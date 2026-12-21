@@ -8,6 +8,8 @@
 	import LinkIcon from '@lucide/svelte/icons/link';
 	import Flag from '#lib/components/Flag.svelte';
 	import SectionTitle from '#lib/components/SectionTitle.svelte';
+	import TrophyCase, { type TrophyItem } from '#lib/components/TrophyCase.svelte';
+	import { trophyLabel, type Trophy } from '#lib/trophies.ts';
 	import { shareLabel, type AchievementTile } from '#lib/achievements.ts';
 	import {
 		LICENCES,
@@ -38,6 +40,18 @@
 	const getCars = getCarNames();
 	const carNames = $derived(getCars());
 	const trackNames = getTrackNames();
+
+	function trophyItem(t: Trophy): TrophyItem {
+		return {
+			key: t.id,
+			modelUrl: t.modelUrl,
+			position: t.position,
+			label: trophyLabel(t),
+			title: t.championship.name,
+			subtitle: t.championship.endDate?.slice(0, 4),
+			links: [{ href: championshipHref(t.championship.slug), label: 'Championship standings' }]
+		};
+	}
 	const tracks = $derived(trackNames());
 	const lp = $derived(!data.private && data.xp ? levelProgress(data.xp.total) : null);
 
@@ -74,11 +88,6 @@
 	}
 
 	const longDate = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
-	const fullDate = new Intl.DateTimeFormat('en-GB', {
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric'
-	});
 </script>
 
 <svelte:head>
@@ -358,6 +367,29 @@
 			</div>
 		{/each}
 	</section>
+
+	{#if data.trophies.showcase.length}
+		<section aria-labelledby="trophies" class="-mt-6 mb-14">
+			<div class="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+				<h2 id="trophies" class="eyebrow">Trophy case</h2>
+			</div>
+			<TrophyCase label="Trophy case" trophies={data.trophies.showcase.map(trophyItem)} />
+			{#if data.trophies.rest.length}
+				<details class="mt-4">
+					<summary class="cursor-pointer font-bold text-primary">
+						All trophies ({data.trophies.showcase.length + data.trophies.rest.length})
+					</summary>
+					<div class="mt-3">
+						<TrophyCase
+							label="More trophies"
+							size="sm"
+							trophies={data.trophies.rest.map(trophyItem)}
+						/>
+					</div>
+				</details>
+			{/if}
+		</section>
+	{/if}
 
 	<div class="grid gap-14 lg:grid-cols-[minmax(0,1fr)_360px]">
 		<div class="min-w-0 space-y-14">

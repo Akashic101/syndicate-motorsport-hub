@@ -2,6 +2,8 @@ import { fail } from '@sveltejs/kit';
 import { adminClient, displayName } from '#lib/server/auth.ts';
 import { cleanHardware, HARDWARE, hardwareErrors } from '#lib/hardware.ts';
 import { BIO_MAX, parseSocial, SOCIALS } from '#lib/socials.ts';
+import { driverTrophies } from '#lib/server/trophies.ts';
+import { cleanPins, type Trophy } from '#lib/trophies.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
@@ -14,15 +16,21 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 	const { user, account } = session;
 	let driverName: string | null = null;
 	let profile = null;
+	let trophies: Trophy[] = [];
+	let pinnedTrophies: number[] = [];
 	if (account?.steam_guid) {
-		const [driver, settings] = await Promise.all([
+		const [driver, settings, held] = await Promise.all([
 			locals.supabase.from('drivers').select('name').eq('guid', account.steam_guid).maybeSingle(),
 			locals.supabase
 				.from('driver_settings')
-				.select('bio, youtube, twitch, bluesky, show_steam, hardware')
+				.select('bio, youtube, twitch, bluesky, show_steam, hardware, pinned_trophies')
 				.eq('steam_guid', account.steam_guid)
-				.maybeSingle()
+				.maybeSingle(),
+			driverTrophies(locals.supabase, account.steam_guid)
 		]);
+		// One entry per trophy, even when it was won in two classes.
+		trophies = [...new Map(held.map((t) => [t.id, t])).values()];
+		pinnedTrophies = settings.data?.pinned_trophies ?? [];
 		driverName = driver.data?.name ?? null;
 		profile = {
 			bio: settings.data?.bio ?? '',
@@ -48,7 +56,9 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 				}
 			: null,
 		canLinkSteam: !!adminClient(),
-		profile
+		profile,
+		trophies,
+		pinnedTrophies
 	};
 };
 
@@ -109,5 +119,36 @@ export const actions: Actions = {
 		}
 		if (failed) return fail(500, { values, error: "Saving didn't work. Please try again." });
 		return { saved: true };
+	},
+
+	/** The trophies shown first on the driver's profile (up to five, in this order). */
+	trophies: async ({ request, locals }) => {
+		const session = await locals.session();
+		const guid = session?.account?.steam_guid;
+		if (!guid) return fail(401, { trophiesError: 'Sign in and link Steam first.' });
+
+		const form = await request.formData();
+		const ticked = new Set(form.getAll('trophy').map(String));
+		const ordered = [...form.getAll('order').map(String), ...ticked].filter((id) => ticked.has(id));
+		const held = await driverTrophies(locals.supabase, guid);
+		const pinned_trophies = cleanPins(
+			ordered,
+			held.map((t) => t.id)
+		);
+
+		const updated = await locals.supabase
+			.from('driver_settings')
+			.update({ pinned_trophies })
+			.eq('steam_guid', guid)
+			.select('steam_guid');
+		let failed = !!updated.error;
+		if (!failed && !updated.data?.length) {
+			const inserted = await locals.supabase
+				.from('driver_settings')
+				.insert({ steam_guid: guid, pinned_trophies });
+			failed = !!inserted.error;
+		}
+		if (failed) return fail(500, { trophiesError: "Saving didn't work. Please try again." });
+		return { trophiesSaved: true };
 	}
 };

@@ -5,6 +5,7 @@
 	import type { PickableDriver } from '#lib/driver-search.ts';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import XIcon from '@lucide/svelte/icons/x';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import SectionTitle from '#lib/components/SectionTitle.svelte';
 	import { ruleLabel } from '#lib/admin-achievements.ts';
@@ -35,6 +36,7 @@
 	};
 
 	const message = $derived.by(() => {
+		if (form && 'many' in form) return null;
 		if (form?.message) return { ok: false, text: form.message };
 		if (form?.awarded)
 			return { ok: true, text: `Awarded “${names.get(form.awarded) ?? form.awarded}”.` };
@@ -43,6 +45,36 @@
 		return null;
 	});
 	const revoked = $derived(new Map(data.revoked.map((r) => [r.achievement_key, r])));
+
+	// Award one achievement to several drivers.
+	let manyKey = $state('');
+	let manySearch = $state('');
+	let manyPasted = $state('');
+	let manyDrivers = $state<PickableDriver[]>([]);
+	let manyBusy = $state(false);
+	const pastedIds = $derived(manyPasted.match(/\b7656119\d{10}\b/g) ?? []);
+	const pastedCount = $derived(new Set(pastedIds).size);
+	// Who gets it: picked and pasted, each once.
+	const manyTotal = $derived(new Set([...manyDrivers.map((d) => d.guid), ...pastedIds]).size);
+	function addDriver(d: PickableDriver) {
+		if (!manyDrivers.some((x) => x.guid === d.guid)) manyDrivers = [...manyDrivers, d];
+		manySearch = '';
+	}
+	const manyMessage = $derived.by(() => {
+		if (!form || !('many' in form)) return null;
+		if (form.message) return { ok: false, text: form.message };
+		if ('awardedMany' in form && form.awardedMany) {
+			const r = form.awardedMany;
+			const parts = [
+				`Awarded “${names.get(r.key) ?? r.key}” to ${r.awarded} ${r.awarded === 1 ? 'driver' : 'drivers'}.`
+			];
+			if (r.already) parts.push(`${r.already} already had it.`);
+			if (r.unknown.length)
+				parts.push(`Not found (no results on our servers): ${r.unknown.join(', ')}.`);
+			return { ok: true, text: parts.join(' ') };
+		}
+		return null;
+	});
 
 	const button =
 		'inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50';
@@ -207,6 +239,116 @@
 				</ul>
 			</div>
 		{/if}
+	</section>
+
+	<section aria-labelledby="award-many">
+		<SectionTitle id="award-many" title="Award to several drivers" />
+		<p class="-mt-2 mb-4 text-sm text-muted-foreground">
+			Pick one achievement and the drivers who get it. Drivers who already have it are skipped.
+		</p>
+		<form
+			method="POST"
+			action="?/awardMany"
+			class="grid gap-4 rounded-lg border bg-card p-4"
+			use:enhance={() => {
+				manyBusy = true;
+				return async ({ result, update }) => {
+					await update({ reset: false });
+					if (result.type === 'success') {
+						manyDrivers = [];
+						manyPasted = '';
+					}
+					manyBusy = false;
+				};
+			}}
+		>
+			<div>
+				<label for="many-key" class="text-sm font-bold">Achievement</label>
+				<select
+					id="many-key"
+					name="key"
+					required
+					bind:value={manyKey}
+					class="mt-1.5 min-h-10 w-full rounded-md border bg-background px-3"
+				>
+					<option value="" disabled>Choose an achievement</option>
+					{#each data.achievements as a (a.key)}
+						<option value={a.key}>{a.name}{a.hidden ? ' (hidden)' : ''}</option>
+					{/each}
+				</select>
+			</div>
+
+			<div>
+				<label for="many-q" class="text-sm font-bold">Add drivers</label>
+				<div class="mt-1.5">
+					<DriverPicker
+						id="many-q"
+						drivers={data.drivers}
+						bind:value={manySearch}
+						onpick={addDriver}
+						placeholder="Type a name and pick the driver"
+						class="min-h-10 w-full rounded-md border bg-background px-3"
+					/>
+				</div>
+				{#if manyDrivers.length}
+					<ul aria-label="Drivers who get it" class="mt-3 flex flex-wrap gap-2">
+						{#each manyDrivers as d (d.guid)}
+							<li
+								class="inline-flex min-h-9 items-center gap-1 rounded-full border bg-secondary pr-1 pl-3 text-sm font-semibold"
+							>
+								<input type="hidden" name="driver" value={d.guid} />
+								{d.name}
+								<button
+									type="button"
+									onclick={() => (manyDrivers = manyDrivers.filter((x) => x.guid !== d.guid))}
+									aria-label="Remove {d.name}"
+									class="grid size-7 place-items-center rounded-full hover:bg-background"
+								>
+									<XIcon class="size-3.5" />
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+
+			<div>
+				<label for="many-pasted" class="text-sm font-bold">Or paste Steam ids</label>
+				<textarea
+					id="many-pasted"
+					name="pasted"
+					rows="3"
+					bind:value={manyPasted}
+					placeholder="76561198000000000, one per line or from a list"
+					class="mt-1.5 w-full resize-y rounded-md border bg-background px-3 py-2 font-mono text-sm"
+				></textarea>
+				<p class="mt-1 text-xs text-muted-foreground">
+					Any 17-digit Steam id in the text counts{#if pastedCount}: {pastedCount} found{/if}.
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-3">
+				<button
+					data-umami-event="admin-award-many"
+					class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
+					disabled={manyBusy || !data.canWrite || !manyKey || !manyTotal}
+				>
+					{manyBusy
+						? 'Awarding…'
+						: `Award to ${manyTotal} ${manyTotal === 1 ? 'driver' : 'drivers'}`}
+				</button>
+			</div>
+			{#if manyMessage}
+				<p
+					role={manyMessage.ok ? 'status' : 'alert'}
+					class={['flex gap-2 text-sm', manyMessage.ok ? 'text-primary' : 'text-destructive']}
+				>
+					{#if manyMessage.ok}<CircleCheckIcon class="mt-0.5 size-4 shrink-0" />
+					{:else}<CircleAlertIcon class="mt-0.5 size-4 shrink-0" />{/if}
+					{manyMessage.text}
+				</p>
+			{/if}
+		</form>
 	</section>
 
 	<section aria-labelledby="recent">

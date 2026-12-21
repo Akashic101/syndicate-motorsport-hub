@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 	if (!championship) error(404, 'Championship not found');
 	const id = championship.id;
 
-	const [classes, rounds, standings, teams, podiums] = await Promise.all([
+	const [classes, rounds, standings, teams, podiums, trophies] = await Promise.all([
 		supabase.from('championship_classes').select('*').eq('championship_id', id).order('sort_order'),
 		supabase
 			.from('championship_rounds')
@@ -54,7 +54,12 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 				.order('round_number')
 				.order('position')
 				.range(from, to)
-		)
+		),
+		supabase
+			.from('championship_trophies')
+			.select('id, position, model_url')
+			.eq('championship_id', id)
+			.order('position')
 	]);
 
 	const classList = must(classes) ?? [];
@@ -115,6 +120,11 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 			minRaceTime: Number(c.required_race_time_pct)
 		})),
 		rounds: roundsOut,
+		trophies: (must(trophies) ?? []).map((t) => ({
+			id: t.id,
+			position: t.position,
+			modelUrl: t.model_url
+		})),
 		standings: standings.map((s) => ({
 			...s,
 			points: Number(s.points),

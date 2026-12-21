@@ -9,11 +9,25 @@
 	import { site } from '#lib/site.ts';
 	import { HARDWARE, HARDWARE_GROUPS, HARDWARE_MAX } from '#lib/hardware.ts';
 	import { BIO_MAX, SOCIALS } from '#lib/socials.ts';
+	import { positionLabel, SHOWCASE_TROPHIES } from '#lib/trophies.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	let saving = $state(false);
+	let savingTrophies = $state(false);
+	// The trophy case: picked ones first, in their order, then the others (newest first).
+	const trophyList = $derived.by(() => {
+		if (!data.signedIn) return [];
+		const pinned = data.pinnedTrophies;
+		const rank = (id: number) => (pinned.includes(id) ? pinned.indexOf(id) : pinned.length);
+		return [...data.trophies].sort((a, b) => rank(a.id) - rank(b.id));
+	});
+	let picked = $derived(data.signedIn ? data.pinnedTrophies : []);
+	const full = $derived(picked.length >= SHOWCASE_TROPHIES);
+	function toggle(id: number, on: boolean) {
+		picked = on ? [...picked, id] : picked.filter((p) => p !== id);
+	}
 	// What was sent comes back when saving fails, so nothing typed is lost.
 	const values = $derived(
 		form && 'values' in form && form.values
@@ -341,6 +355,89 @@
 					Link Steam first. Then you can add a few words about yourself and your YouTube, Twitch,
 					Bluesky and Steam to your driver page.
 				</p>
+			</section>
+		{/if}
+
+		{#if data.steam && data.trophies.length}
+			<section aria-labelledby="trophy-case" class="mt-4 rounded-lg border bg-card p-6">
+				<h2 id="trophy-case" class="eyebrow text-muted-foreground">Trophy case</h2>
+				<p class="mt-4 text-sm text-muted-foreground">
+					Pick up to {SHOWCASE_TROPHIES} trophies to show at the top of your driver page, in this order.
+					The others are shown below them. Pick none and your best are shown.
+				</p>
+				<form
+					method="POST"
+					action="?/trophies"
+					class="mt-5"
+					use:enhance={() => {
+						savingTrophies = true;
+						return async ({ update }) => {
+							await update({ reset: false });
+							savingTrophies = false;
+						};
+					}}
+				>
+					<!-- The order they were picked in; the ticked boxes say which. -->
+					{#each picked as id (id)}<input type="hidden" name="order" value={id} />{/each}
+					<ul class="divide-y rounded-md border">
+						{#each trophyList as t (t.id)}
+							{@const on = picked.includes(t.id)}
+							<li>
+								<label
+									class={[
+										'flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2',
+										!on && full && 'cursor-not-allowed opacity-50'
+									]}
+								>
+									<input
+										type="checkbox"
+										name="trophy"
+										value={t.id}
+										checked={on}
+										disabled={!on && full}
+										onchange={(e) => toggle(t.id, e.currentTarget.checked)}
+										class="size-5 shrink-0 accent-primary"
+									/>
+									<span class="w-8 shrink-0 font-bold num">{positionLabel(t.position)}</span>
+									<span class="min-w-0 flex-1">
+										<span class="block leading-tight font-semibold">{t.championship.name}</span>
+										{#if t.championship.endDate}
+											<span class="text-sm text-muted-foreground">
+												{t.championship.endDate.slice(0, 4)}
+											</span>
+										{/if}
+									</span>
+									{#if on}
+										<span class="text-sm text-muted-foreground num">
+											#{picked.indexOf(t.id) + 1}
+										</span>
+									{/if}
+								</label>
+							</li>
+						{/each}
+					</ul>
+					<div class="mt-5 flex flex-wrap items-center gap-4">
+						<button
+							data-umami-event="trophies-save"
+							class={[button, 'bg-primary text-primary-foreground hover:bg-primary/90']}
+							disabled={savingTrophies}
+						>
+							{savingTrophies ? 'Saving…' : 'Save trophy case'}
+						</button>
+						<span class="text-sm text-muted-foreground num">
+							{picked.length} of {SHOWCASE_TROPHIES} picked
+						</span>
+						{#if form && 'trophiesSaved' in form}
+							<p role="status" class="flex items-center gap-2 text-primary">
+								<CircleCheckIcon class="size-5" />Saved
+							</p>
+						{:else if form && 'trophiesError' in form}
+							<p role="alert" class="flex items-center gap-2 text-destructive">
+								<CircleAlertIcon class="size-5 shrink-0" />{form.trophiesError}
+							</p>
+						{/if}
+					</div>
+				</form>
 			</section>
 		{/if}
 	{/if}

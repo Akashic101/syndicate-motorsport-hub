@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { adminClient, displayName } from '#lib/server/auth.ts';
 import { ICON_TYPES } from '#lib/admin-achievements.ts';
 import { POSTER_TYPES } from '#lib/posters.ts';
+import { TROPHY_CONTENT_TYPE } from '#lib/trophies.ts';
 
 // Helpers for the admin pages. hooks.server.ts has already checked the Mod role for every
 // /admin request, so these only do the writing.
@@ -60,5 +61,32 @@ export async function removePoster(championshipId: number, keep?: string): Promi
 	await writer()
 		.storage.from('posters')
 		.remove(paths)
+		.catch(() => undefined);
+}
+
+/**
+ * Uploads a championship trophy model (already checked) and returns its public URL.
+ * The ?v= part makes browsers and the CDN load the new model after a change.
+ */
+export async function uploadTrophy(
+	championshipId: number,
+	position: number,
+	bytes: ArrayBuffer
+): Promise<string> {
+	const db = writer();
+	const path = `${championshipId}/p${position}.glb`;
+	const { error: err } = await db.storage
+		.from('trophies')
+		.upload(path, bytes, { contentType: TROPHY_CONTENT_TYPE, upsert: true });
+	if (err) throw new Error(`Uploading the trophy failed: ${err.message}`);
+	const { data } = db.storage.from('trophies').getPublicUrl(path);
+	return `${data.publicUrl}?v=${Date.now().toString(36)}`;
+}
+
+/** Deletes a trophy's model file (failures here don't matter). */
+export async function removeTrophy(championshipId: number, position: number): Promise<void> {
+	await writer()
+		.storage.from('trophies')
+		.remove([`${championshipId}/p${position}.glb`])
 		.catch(() => undefined);
 }

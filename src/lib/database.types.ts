@@ -601,6 +601,39 @@ export type Database = {
 					}
 				];
 			};
+			championship_trophies: {
+				Row: {
+					championship_id: number;
+					id: number;
+					model_url: string;
+					position: number;
+					updated_at: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					championship_id: number;
+					id?: never;
+					model_url: string;
+					position: number;
+					updated_at?: string;
+				};
+				Update: {
+					championship_id?: number;
+					id?: never;
+					model_url?: string;
+					position?: number;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'championship_trophies_championship_id_fkey';
+						columns: ['championship_id'];
+						isOneToOne: false;
+						referencedRelation: 'championships';
+						referencedColumns: ['id'];
+					}
+				];
+			};
 			championships: {
 				Row: {
 					created_at: string;
@@ -1092,6 +1125,7 @@ export type Database = {
 					list_as_supporter: boolean;
 					nation: string | null;
 					pinned_achievements: string[];
+					pinned_trophies: number[];
 					profile_public: boolean;
 					show_steam: boolean;
 					steam_guid: string;
@@ -1109,6 +1143,7 @@ export type Database = {
 					list_as_supporter?: boolean;
 					nation?: string | null;
 					pinned_achievements?: string[];
+					pinned_trophies?: number[];
 					profile_public?: boolean;
 					show_steam?: boolean;
 					steam_guid: string;
@@ -1125,6 +1160,7 @@ export type Database = {
 					list_as_supporter?: boolean;
 					nation?: string | null;
 					pinned_achievements?: string[];
+					pinned_trophies?: number[];
 					profile_public?: boolean;
 					show_steam?: boolean;
 					steam_guid?: string;
@@ -2141,6 +2177,19 @@ export type Database = {
 					sessions: number | null;
 					team: string | null;
 					team_key: string | null;
+				};
+				ComputedFields: never;
+				Relationships: [];
+			};
+			driver_trophies: {
+				Row: {
+					championship_id: number | null;
+					class_id: string | null;
+					driver_guid: string | null;
+					driver_name: string | null;
+					model_url: string | null;
+					position: number | null;
+					trophy_id: number | null;
 				};
 				ComputedFields: never;
 				Relationships: [];

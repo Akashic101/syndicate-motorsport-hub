@@ -9,11 +9,12 @@
 	import { day } from '#lib/format.ts';
 	import { adminHref, championshipHref } from '#lib/links.ts';
 	import { POSTER_MAX_BYTES, POSTER_TYPES } from '#lib/posters.ts';
+	import { positionLabel, TROPHY_MAX_BYTES, TROPHY_POSITIONS } from '#lib/trophies.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
-	let busy = $state<number | null>(null);
+	let busy = $state<number | string | null>(null);
 	let query = $state('');
 	let missingOnly = $state(false);
 
@@ -24,8 +25,16 @@
 		);
 	});
 	const withPoster = $derived(data.championships.filter((c) => c.poster_url).length);
+	const trophyUrl = $derived(
+		new Map(data.trophies.map((t) => [`${t.championship_id}-${t.position}`, t.model_url]))
+	);
+	// Which form the last answer belongs to: a poster (no position) or one trophy slot.
+	const posterForm = (id: number) =>
+		form?.id === id && !(form && 'position' in form && form.position);
+	const trophyForm = (id: number, p: number) =>
+		form?.id === id && !!form && 'position' in form && form.position === p;
 
-	const submit = (id: number) => () => {
+	const submit = (id: number | string) => () => {
 		busy = id;
 		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
 			await update();
@@ -41,7 +50,7 @@
 
 <PageHeader
 	title="Championships"
-	description="Posters for championships and special events. They are shown upright next to the title on the championship's page."
+	description="Posters and trophies for championships and special events. Posters are shown upright next to the title on the championship's page; trophies on the page and on the profiles of the drivers who won them."
 	back={{ href: adminHref(), label: 'Admin' }}
 />
 
@@ -86,7 +95,7 @@
 
 <ul class="divide-y rounded-lg border bg-card">
 	{#each shown as c (c.id)}
-		{@const mine = form?.id === c.id}
+		{@const mine = posterForm(c.id)}
 		<li class="flex flex-wrap items-start gap-4 px-4 py-4">
 			{#if c.poster_url}
 				<a
@@ -163,6 +172,86 @@
 							: 'Poster removed.'}
 					</p>
 				{/if}
+				<details
+					class="mt-4"
+					open={data.trophies.some((t) => t.championship_id === c.id) || undefined}
+				>
+					<summary class="cursor-pointer text-sm font-bold text-primary">
+						Trophies ({TROPHY_POSITIONS.filter((p) => trophyUrl.has(`${c.id}-${p}`)).length} of 3)
+					</summary>
+					<p class="mt-2 text-xs text-muted-foreground">
+						3D models (.glb, up to {TROPHY_MAX_BYTES / 1024 / 1024} MB). Drivers placed P1 to P3 get them
+						on their profile once the championship is finished.
+					</p>
+					<ul class="mt-2 grid gap-2">
+						{#each TROPHY_POSITIONS as p (p)}
+							{@const url = trophyUrl.get(`${c.id}-${p}`)}
+							{@const key = `${c.id}-${p}`}
+							<li>
+								<form
+									method="POST"
+									action="?/trophy"
+									enctype="multipart/form-data"
+									use:enhance={submit(key)}
+									class="flex flex-wrap items-center gap-3"
+								>
+									<input type="hidden" name="id" value={c.id} />
+									<input type="hidden" name="position" value={p} />
+									<span class="w-8 font-bold num">{positionLabel(p)}</span>
+									{#if url}
+										<a
+											href={url}
+											target="_blank"
+											rel="external noopener"
+											class="text-sm link"
+											data-umami-event="admin-trophy-open"
+										>
+											Model
+										</a>
+									{/if}
+									<input
+										name="model"
+										type="file"
+										required
+										accept=".glb,model/gltf-binary"
+										aria-label="{positionLabel(p)} trophy for {c.name}"
+										class="min-w-0 text-sm file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-1.5 file:font-bold"
+									/>
+									<button
+										data-umami-event="admin-trophy-upload"
+										class="inline-flex min-h-9 items-center rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+										disabled={!data.canWrite || busy === key}
+									>
+										{busy === key ? 'Saving…' : url ? 'Replace' : 'Upload'}
+									</button>
+									{#if url}
+										<button
+											data-umami-event="admin-trophy-remove"
+											formaction="?/trophyRemove"
+											formnovalidate
+											class="inline-flex min-h-9 items-center rounded-md border border-input px-3 text-sm font-bold hover:border-destructive hover:text-destructive disabled:opacity-50"
+											disabled={!data.canWrite || busy === key}
+										>
+											Remove
+										</button>
+									{/if}
+								</form>
+								{#if trophyForm(c.id, p) && form?.message}
+									<p role="alert" class="mt-1 flex gap-2 text-sm text-destructive">
+										<CircleAlertIcon class="mt-0.5 size-4 shrink-0" />{form.message}
+									</p>
+								{:else if trophyForm(c.id, p)}
+									<p role="status" class="mt-1 flex gap-2 text-sm text-primary">
+										<CircleCheckIcon class="mt-0.5 size-4 shrink-0" />{form &&
+										'trophyRemoved' in form
+											? 'Trophy removed.'
+											: 'Trophy saved.'}
+									</p>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</details>
 			</div>
 		</li>
 	{:else}
