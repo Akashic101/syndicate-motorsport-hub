@@ -12,6 +12,9 @@ vi.mock('#lib/server/auth.ts', () => ({
 	adminClient: vi.fn(() => state.client),
 	displayName: vi.fn(() => 'Mod')
 }));
+// The real module creates a client from SUPABASE_URL / SUPABASE_ANON_KEY on import, which
+// fails wherever those aren't set (CI).
+vi.mock('#lib/server/supabase.ts', () => ({ supabase: { marker: 'anon' } }));
 
 const { modClient, requireMod, writer } = await import('./admin.ts');
 
