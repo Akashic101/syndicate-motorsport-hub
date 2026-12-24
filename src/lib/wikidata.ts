@@ -326,11 +326,6 @@ export async function itemForArticle(title: string): Promise<string | null> {
 	return e && !e.missing && /^Q\d+$/.test(e.id) ? e.id : null;
 }
 
-/** Whether an item is a motorsport track; used to check what a mod pasted. */
-export async function isMotorsportTrack(qid: string): Promise<boolean> {
-	return (await motorsportTracks([qid])).has(qid);
-}
-
 /**
  * The circuit a track folder most likely shows, or null. Only items that are motorsport
  * tracks count, in the track's country when its config names one; of those, the first

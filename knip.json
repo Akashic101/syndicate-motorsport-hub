@@ -1,0 +1,10 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"entry": ["src/env.ts", "src/lib/index.ts", "scraper/content-copy.ts"],
+	"ignore": ["src/lib/database.types.ts", "src/lib/components/ui/**", "static/**"],
+	"ignoreDependencies": ["flag-icons"],
+	"ignoreIssues": {
+		"package.json": ["subpaths"]
+	},
+	"ignoreExportsUsedInFile": true
+}
