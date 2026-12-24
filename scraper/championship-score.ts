@@ -17,6 +17,9 @@
  * - Ties: more wins, then more second places, and so on.
  */
 
+import { codePoint } from './content-parse.ts';
+import { own } from './own.ts';
+
 // ---------------------------------------------------------------------------
 // Export format (only the fields used here)
 // ---------------------------------------------------------------------------
@@ -275,8 +278,8 @@ const SESSION_ORDER = ['BOOK', 'PRACTICE', 'QUALIFY', 'RACE', 'RACEx2'];
 /** HTML entities Server Manager leaves in names ("Group C 80&#39;s"). */
 export function decodeEntities(s: string): string {
 	return s
-		.replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-		.replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+		.replace(/&#(\d+);/g, (m, n: string) => codePoint(Number(n)) ?? m)
+		.replace(/&#x([0-9a-f]+);/gi, (m, n: string) => codePoint(parseInt(n, 16)) ?? m)
 		.replace(/&quot;/g, '"')
 		.replace(/&apos;/g, "'")
 		.replace(/&lt;/g, '<')
@@ -325,7 +328,7 @@ function roundsOf(c: AcsmChampionship): Round[] {
 				const ref: SessionRef = {
 					key: s.ID,
 					type,
-					label: SESSION_LABEL[type] ?? type,
+					label: own(SESSION_LABEL, type) ?? type,
 					file: s.Results?.SessionFile ?? null,
 					completed_at: time(s.CompletedTime),
 					scores: true
@@ -347,7 +350,7 @@ function roundsOf(c: AcsmChampionship): Round[] {
 				const ref: SessionRef = {
 					key,
 					type: s.Results?.Type ?? key.replace('x2', ''),
-					label: SESSION_LABEL[key] ?? key,
+					label: own(SESSION_LABEL, key) ?? key,
 					file: s.Results?.SessionFile ?? null,
 					completed_at: time(s.CompletedTime),
 					scores: key === 'RACE' || key === 'RACEx2'
@@ -476,7 +479,7 @@ export function scoreChampionship(c: AcsmChampionship): ScoredChampionship {
 			const res = s.results;
 			const cars = carsOf(res);
 			for (const cls of classes) {
-				const pts: AcsmPoints | undefined = s.points ? s.points[cls.ID] : cls.Points;
+				const pts: AcsmPoints | undefined = s.points ? own(s.points, cls.ID) : cls.Points;
 				if (!pts) continue;
 				const inClass = (res.Result ?? []).filter(
 					(r) =>

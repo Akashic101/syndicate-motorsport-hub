@@ -1,4 +1,5 @@
 import { consistencyByDriver } from '../src/lib/consistency.ts';
+import { httpUrlFrom } from '../src/lib/safe-url.ts';
 import type { RawDriver, RawSession } from './types.ts';
 
 /** Columns of public.sessions that come from the file. */
@@ -203,14 +204,9 @@ function unixTime(v: number | null | undefined, version: number): Date | null {
 	return new Date(n * 1000);
 }
 
+/** Replay links end up in href attributes: only http(s), resolved against the server. */
 function absoluteUrl(path: string | null | undefined, baseUrl: string): string | null {
-	const s = str(path);
-	if (s === null) return null;
-	try {
-		return new URL(s, baseUrl + '/').toString();
-	} catch {
-		return null;
-	}
+	return httpUrlFrom(str(path), baseUrl);
 }
 
 class DriverCollector {
@@ -250,7 +246,18 @@ export interface ParseOptions {
 	fileName: string;
 	/** Server base URL, used to make replay links absolute. */
 	baseUrl: string;
+	/** The current time, for the future-date check (tests). Defaults to now. */
+	now?: Date;
 }
+
+/** How far a session's date may lie ahead of now (clock skew, time zones). */
+export const MAX_FUTURE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A session dated more than MAX_FUTURE_MS ahead. Its drivers' last_seen would be in the
+ * future, which pins their display name (the newest last_seen wins) until that date.
+ */
+export class FutureSessionError extends Error {}
 
 export function parseSession(raw: RawSession, opts: ParseOptions): ParsedSession {
 	const version = int(raw.Version) ?? 0;
@@ -259,6 +266,11 @@ export function parseSession(raw: RawSession, opts: ParseOptions): ParsedSession
 	if (type === null) throw new Error(`session ${opts.fileName} has no Type`);
 	const sessionDate = date(raw.Date);
 	if (sessionDate === null) throw new Error(`session ${opts.fileName} has no valid Date`);
+	const now = opts.now ?? new Date();
+	if (sessionDate.getTime() - now.getTime() > MAX_FUTURE_MS)
+		throw new FutureSessionError(
+			`session ${opts.fileName} is dated ${sessionDate.toISOString()}, more than a day in the future`
+		);
 	const trackName = str(raw.TrackName);
 	if (trackName === null) throw new Error(`session ${opts.fileName} has no TrackName`);
 

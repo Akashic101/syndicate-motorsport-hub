@@ -113,4 +113,70 @@ describe('safeNext', () => {
 		expect(safeNext('/\\evil.example')).toBe('/');
 		expect(safeNext(null, '/account')).toBe('/account');
 	});
+
+	it.each([
+		'/',
+		'/settings',
+		'/admin/achievements?tab=new',
+		'/drivers/76561198000000001#wrapped',
+		'/tracks/ks_nordschleife?layout=gp&x=1',
+		'/results?q=%2F%2Fevil.example'
+	])('keeps %j', (path) => {
+		expect(safeNext(path)).toBe(path);
+	});
+
+	it('normalises dot segments without leaving the site', () => {
+		expect(safeNext('/a/../b')).toBe('/b');
+		expect(safeNext('/../../etc')).toBe('/etc');
+	});
+
+	// Each of these is an open redirect in a browser.
+	it.each([
+		'/\t/evil.example', // browsers drop the tab: //evil.example
+		'/\n/evil.example',
+		'/\r/evil.example',
+		'/\t\t/evil.example',
+		'/\u0000/evil.example',
+		'/\u007f/evil.example',
+		'/\\evil.example',
+		'/\\/evil.example',
+		'\\\\evil.example',
+		'//evil.example',
+		'///evil.example',
+		'/%2Fevil.example',
+		'/%2fevil.example',
+		'/%5Cevil.example',
+		'/%5cevil.example',
+		'https://evil.example',
+		'http://evil.example/',
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'evil.example',
+		' /settings',
+		'',
+		'?next=/',
+		'/.//evil.example',
+		'/./\\evil.example',
+		'/a/..//evil.example',
+		'/%2e%2e//evil.example',
+		'/%2E//evil.example'
+	])('refuses %j', (next) => {
+		expect(safeNext(next)).toBe('/');
+		expect(safeNext(next, '/settings')).toBe('/settings');
+	});
+
+	it('refuses non-strings', () => {
+		expect(safeNext(undefined)).toBe('/');
+		expect(safeNext(null)).toBe('/');
+		expect(safeNext(['/x'] as unknown as string)).toBe('/');
+	});
+
+	it('never returns something a browser would read as another site', () => {
+		const tricky = ['/\t/a', '/x', '/%09/a', '/.//a', '/./\\a', '/a/..//b', '/%2e%2e//b'];
+		for (const t of tricky) {
+			const out = safeNext(t);
+			expect(out.startsWith('/')).toBe(true);
+			expect(new URL(out, 'https://site.test').origin).toBe('https://site.test');
+		}
+	});
 });

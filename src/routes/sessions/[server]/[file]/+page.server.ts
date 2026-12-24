@@ -3,6 +3,7 @@ import { fetchAll, must } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
 import { parseRatingForm } from '#lib/race-ratings.ts';
 import { raceForRating } from '#lib/server/race-ratings.ts';
+import { httpUrl } from '#lib/safe-url.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
@@ -81,7 +82,8 @@ export const load: PageServerLoad = async ({ params }) => {
 		results: must(results),
 		cars: must(cars),
 		laps,
-		events,
+		// Replay links come from the game server's result file: http(s) only.
+		events: events.map((e) => ({ ...e, replay_url: httpUrl(e.replay_url) })),
 		penalties: must(penalties),
 		alsoOn: must(copies).map((c) => c.server.name),
 		ratings: ratings ? must(ratings) : null,

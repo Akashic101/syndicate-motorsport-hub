@@ -1,3 +1,4 @@
+import { httpUrl } from '#lib/safe-url.ts';
 import { error } from '@sveltejs/kit';
 import { fetchAll, must } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
@@ -14,10 +15,16 @@ type RoundSession = {
 };
 
 export const load: PageServerLoad = async ({ params, setHeaders }) => {
-	const championship = must(
+	const found = must(
 		await supabase.from('championships').select('*').eq('slug', params.slug).maybeSingle()
 	);
-	if (!championship) error(404, 'Championship not found');
+	if (!found) error(404, 'Championship not found');
+	// Sign-up and info links are entered by hand or copied from elsewhere: http(s) only.
+	const championship = {
+		...found,
+		sign_up_url: httpUrl(found.sign_up_url),
+		info_url: httpUrl(found.info_url)
+	};
 	const id = championship.id;
 
 	const [classes, rounds, standings, teams, podiums, trophies] = await Promise.all([

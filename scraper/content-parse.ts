@@ -5,6 +5,8 @@
  * Mod authors write these files by hand, so everything here is lenient: broken JSON is
  * repaired where possible, and numbers are pulled out of strings like "4.182m" or "160bhp".
  */
+import { httpUrl } from '../src/lib/safe-url.ts';
+import { MAX_LIST_PAGE } from './limits.ts';
 
 export interface CarListEntry {
 	model: string;
@@ -31,10 +33,21 @@ const decodeEntities = (s: string) =>
 		.replace(/&lt;/g, '<')
 		.replace(/&gt;/g, '>')
 		.replace(/&nbsp;/g, ' ')
-		.replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+		.replace(/&#(\d+);/g, (m, n: string) => codePoint(Number(n)) ?? m)
 		.replace(/&amp;/g, '&');
 
-function safeDecodeURIComponent(s: string): string {
+/** The character for a numeric entity, or null when it is out of range (fromCodePoint throws). */
+export function codePoint(n: number): string | null {
+	return Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : null;
+}
+
+/** A download link from a list page: only absolute http(s) links are kept. */
+function downloadUrl(block: string, cls: 'download-car' | 'download-track'): string | null {
+	const href = new RegExp(`class="${cls}"[^>]*href="([^"]+)"`).exec(block)?.[1];
+	return href ? httpUrl(decodeEntities(href)) : null;
+}
+
+export function safeDecodeURIComponent(s: string): string {
 	try {
 		return decodeURIComponent(s);
 	} catch {
@@ -42,10 +55,11 @@ function safeDecodeURIComponent(s: string): string {
 	}
 }
 
-/** Highest ?page=N linked from a list page (pages are 0-based). */
+/** Highest ?page=N linked from a list page (pages are 0-based), at most MAX_LIST_PAGE. */
 export function lastPage(html: string): number {
-	const pages = [...html.matchAll(/\?page=(\d+)/g)].map((m) => Number(m[1]));
-	return pages.length ? Math.max(...pages) : 0;
+	let last = 0;
+	for (const m of html.matchAll(/\?page=(\d+)/g)) last = Math.max(last, Number(m[1]));
+	return Math.min(last, MAX_LIST_PAGE);
 }
 
 export function parseCarList(html: string): CarListEntry[] {
@@ -64,9 +78,7 @@ export function parseCarList(html: string): CarListEntry[] {
 					model: safeDecodeURIComponent(model),
 					name: decodeEntities(name.trim()),
 					isMod: !/bg-default-content/.test(block),
-					downloadUrl:
-						decodeEntities(/class="download-car"[^>]*href="([^"]+)"/.exec(block)?.[1] ?? '') ||
-						null,
+					downloadUrl: downloadUrl(block, 'download-car'),
 					previewPath:
 						/<img[^>]*class="[^"]*car-image[^"]*"[^>]*src="([^"]+)"/.exec(block)?.[1] ?? null,
 					tags
@@ -95,9 +107,7 @@ export function parseTrackList(html: string): TrackListEntry[] {
 					track: safeDecodeURIComponent(track),
 					title: decodeEntities(title.trim()),
 					isMod: !/bg-default-content/.test(block),
-					downloadUrl:
-						decodeEntities(/class="download-track"[^>]*href="([^"]+)"/.exec(block)?.[1] ?? '') ||
-						null,
+					downloadUrl: downloadUrl(block, 'download-track'),
 					layouts: [...new Set(layouts)]
 				}
 			];
@@ -302,12 +312,13 @@ export function parseTrackJson(j: Record<string, unknown> | null): TrackInfoJson
 	};
 }
 
-const DRIVETRAINS: Record<string, 'RWD' | 'FWD' | 'AWD'> = {
-	rwd: 'RWD',
-	fwd: 'FWD',
-	awd: 'AWD',
-	'4wd': 'AWD'
-};
+// A Map, not an object: tags are written by mod authors ("constructor", "__proto__" …).
+const DRIVETRAINS = new Map<string, 'RWD' | 'FWD' | 'AWD'>([
+	['rwd', 'RWD'],
+	['fwd', 'FWD'],
+	['awd', 'AWD'],
+	['4wd', 'AWD']
+]);
 const TRANSMISSIONS = ['sequential', 'semiautomatic', 'automatic', 'manual', 'h-shifter'];
 
 /** Drivetrain, gearbox and series ("#GTC60") from a car's tags. */
@@ -318,7 +329,7 @@ export function classifyTags(tags: string[]): {
 } {
 	const lower = tags.map((t) => t.toLowerCase());
 	return {
-		drivetrain: lower.map((t) => DRIVETRAINS[t]).find(Boolean) ?? null,
+		drivetrain: lower.map((t) => DRIVETRAINS.get(t)).find(Boolean) ?? null,
 		transmission: TRANSMISSIONS.find((t) => lower.includes(t)) ?? null,
 		series: tags.filter((t) => t.startsWith('#') && t.length > 1)
 	};

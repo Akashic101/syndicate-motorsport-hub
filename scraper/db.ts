@@ -125,15 +125,18 @@ export type IngestOutcome = 'imported' | 'duplicate';
 /**
  * Imports one result file in a single transaction. When the exact same file was already
  * imported from another server, only a session row pointing at the original is stored.
+ * `now` is only for the future-date check.
  */
 export async function ingestSession(
 	sql: Sql,
 	server: Server,
 	fileName: string,
-	text: string
+	text: string,
+	now = new Date()
 ): Promise<IngestOutcome> {
 	const raw = JSON.parse(text.replace(/^\uFEFF/, '')) as RawSession;
-	const parsed = parseSession(raw, { fileName, baseUrl: server.base_url });
+	// Throws FutureSessionError for a session dated more than a day ahead: nothing is written.
+	const parsed = parseSession(raw, { fileName, baseUrl: server.base_url, now });
 	const hash = hashContent(text);
 
 	return sql.begin(async (tx) => {

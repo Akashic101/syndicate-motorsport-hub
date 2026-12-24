@@ -85,6 +85,19 @@ describe('toCalendarRow', () => {
 		creator: { id: '42', username: 'someone' }
 	};
 
+	it.each([
+		[1, 'scheduled'],
+		[2, 'active'],
+		[3, 'completed'],
+		[4, 'canceled'],
+		[99, 'scheduled'],
+		['constructor', 'scheduled'],
+		['toString', 'scheduled'],
+		['__proto__', 'scheduled']
+	])('maps status %j to %j', (status, expected) => {
+		expect(toCalendarRow({ ...event, status: status as number }, series).status).toBe(expected);
+	});
+
 	it('maps a Discord event', () => {
 		const row = toCalendarRow(event, series);
 		expect(row).toMatchObject({

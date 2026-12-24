@@ -16,6 +16,7 @@
 		"check": "bun --bun svelte-kit sync && bun --bun svelte-check --tsconfig ./tsconfig.json && bun --bun tsc -p scraper && bun --bun tsc -p wrapped",
 		"check:watch": "bun --bun svelte-kit sync && bun --bun svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "bun --bun prettier --check . && bun --bun eslint .",
+		"knip": "bunx --bun knip",
 		"format": "bun --bun prettier --write .",
 		"test:unit": "bun --bun vitest",
 		"test": "bun --bun vitest --run",
@@ -37,7 +38,6 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
-		"@fontsource-variable/geist": "^5.3.1",
 		"@internationalized/date": "^3.12.4",
 		"@lucide/svelte": "^1.89.0",
 		"@sveltejs/adapter-vercel": "^7.0.5",
@@ -52,6 +52,7 @@
 		"eslint-plugin-svelte": "^3.24.1",
 		"exceljs": "^4.4.0",
 		"globals": "^17.14.0",
+		"knip": "^6.58.0",
 		"playwright-core": "^1.65.2",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",
@@ -81,5 +82,9 @@
 		"postgres": "^4.3.0",
 		"satori": "^0.66.0",
 		"three": "^0.183.0"
+	},
+	"overrides": {
+		"tar": "^8.0.2",
+		"unzipper": "^0.12.5"
 	}
 }

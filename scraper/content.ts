@@ -13,7 +13,6 @@
  */
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
-import sharp from 'sharp';
 import {
 	classifyTags,
 	lastPage,
@@ -23,11 +22,15 @@ import {
 	parseSkins,
 	parseTrackJson,
 	parseTrackList,
+	safeDecodeURIComponent,
 	type CarListEntry,
 	type TrackListEntry
 } from './content-parse.ts';
+import { keyFor, saveEach, storageKeys } from './content-store.ts';
 import { connect, enabledServers, refreshStats, syncTrackInfo, type Server } from './db.ts';
-import { fetchText, HttpError } from './http.ts';
+import { fetchText, HttpError, readBodyCapped } from './http.ts';
+import { openImage } from './image.ts';
+import { MAX_IMAGE_BYTES } from './limits.ts';
 
 const { values } = parseArgs({
 	options: {
@@ -166,13 +169,14 @@ async function storeImage(
 	const { width, quality } = SIZES[kind];
 	let webp: Buffer;
 	try {
-		webp = await sharp(Buffer.from(await res.arrayBuffer()))
+		// Capped download, and sharp refuses decompression bombs.
+		webp = await openImage(await readBodyCapped(res, MAX_IMAGE_BYTES))
 			.rotate()
 			.resize({ width, withoutEnlargement: true })
 			.webp({ quality, effort: 5, alphaQuality: 90 })
 			.toBuffer();
 	} catch {
-		imagesMissing++; // corrupt or unsupported image
+		imagesMissing++; // corrupt, unsupported, too large or too many pixels
 		return null;
 	}
 	// Storage occasionally rejects bursts ("Too many connections"): back off and retry.
@@ -195,9 +199,6 @@ async function storeImage(
 	bytesUploaded += webp.length;
 	return publicUrl(path);
 }
-
-/** Storage keys must be plain: keep letters, digits, dot, dash and underscore. */
-const key = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '_') || '_';
 
 // ---------------------------------------------------------------------------------------
 // Listing
@@ -236,7 +237,8 @@ function collect<T>(lists: [Server, T[]][], id: (t: T) => string): Map<string, S
 // ---------------------------------------------------------------------------------------
 // Cars
 
-async function scrapeCar({ entry, servers }: Seen<CarListEntry>) {
+/** `modelKey`: the car's storage folder name, unique among all cars (see storageKeys). */
+async function scrapeCar({ entry, servers }: Seen<CarListEntry>, modelKey: string) {
 	// Not every server has the skins of every car (Kunos cars often have none): use the first
 	// server that does, so images and data come from the same place.
 	let base = servers[0]!.base_url;
@@ -257,27 +259,30 @@ async function scrapeCar({ entry, servers }: Seen<CarListEntry>) {
 	const skins = parseSkins(detail, entry.model);
 	const listed = /\/skins\/([^/]+)\/preview\.jpg$/.exec(entry.previewPath ?? '')?.[1];
 	const firstSkin =
-		listed && skins.includes(decodeURIComponent(listed)) ? listed : (skins[0] ?? listed ?? null);
+		listed && skins.includes(safeDecodeURIComponent(listed))
+			? listed
+			: (skins[0] ?? listed ?? null);
 
 	let imageUrl: string | null = null;
 	const skinImages: { skin: string; url: string }[] = [];
 	if (withImages) {
+		const skinKeys = storageKeys(skins);
 		if (firstSkin)
 			imageUrl = await storeImage(
-				`cars/${key(entry.model)}/preview.webp`,
+				`cars/${modelKey}/preview.webp`,
 				contentUrl(
 					base,
 					'cars',
 					entry.model,
 					'skins',
-					decodeURIComponent(firstSkin),
+					safeDecodeURIComponent(firstSkin),
 					'preview.jpg'
 				),
 				'preview'
 			);
 		for (const skin of skins.slice(0, maxSkins)) {
 			const url = await storeImage(
-				`cars/${key(entry.model)}/skins/${key(skin)}.webp`,
+				`cars/${modelKey}/skins/${keyFor(skinKeys, skin)}.webp`,
 				contentUrl(base, 'cars', entry.model, 'skins', skin, 'preview.jpg'),
 				'thumb'
 			);
@@ -317,11 +322,16 @@ async function scrapeCar({ entry, servers }: Seen<CarListEntry>) {
 // ---------------------------------------------------------------------------------------
 // Tracks
 
-async function scrapeLayout(entry: TrackListEntry, layout: string, servers: Server[]) {
+/** `folder`: the layout's storage folder, unique among all tracks and layouts (see storageKeys). */
+async function scrapeLayout(
+	entry: TrackListEntry,
+	layout: string,
+	servers: Server[],
+	folder: string
+) {
 	const base = servers[0]!.base_url;
 	const ui = layout ? ['tracks', entry.track, 'ui', layout] : ['tracks', entry.track, 'ui'];
 	const info = parseTrackJson(await tryJson(contentUrl(base, ...ui, 'ui_track.json')));
-	const folder = `tracks/${key(entry.track)}/${layout ? key(layout) : '_'}`;
 	const previewUrl = withImages
 		? await storeImage(`${folder}/preview.webp`, contentUrl(base, ...ui, 'preview.png'), 'preview')
 		: null;
@@ -379,11 +389,14 @@ async function main() {
 			)
 		);
 		for (const [s, l] of lists) console.log(`${s.slug}: ${l.length} cars`);
-		const cars = [...collect(lists, (c) => c.model).values()].slice(0, limit);
+		const allCars = collect(lists, (c) => c.model);
+		// Keys from every listed model (not only the --limit ones), so they don't depend on it.
+		const modelKeys = storageKeys(allCars.keys());
+		const cars = [...allCars.values()].slice(0, limit);
 		console.log(`Cars: ${cars.length} unique`);
 		let done = 0;
 		const rows = await pool(cars, concurrency, async (c) => {
-			const row = await scrapeCar(c).catch((err: unknown) => {
+			const row = await scrapeCar(c, keyFor(modelKeys, c.entry.model)).catch((err: unknown) => {
 				console.warn(`  ${c.entry.model}: ${err instanceof Error ? err.message : String(err)}`);
 				return null;
 			});
@@ -392,8 +405,10 @@ async function main() {
 			return row;
 		});
 		const ok = rows.filter((r) => r !== null);
-		for (const r of ok)
-			await sql`
+		// One row that the database refuses must not stop the rest (or the tracks after them).
+		const carsSaved = await saveEach(
+			ok,
+			(r) => sql`
 				insert into public.content_cars ${sql({ ...r, specs: sql.json(r.specs as never), skin_images: sql.json(r.skin_images), updated_at: new Date() } as never)}
 				on conflict (model) do update set
 					name = excluded.name, brand = excluded.brand, class = excluded.class, country = excluded.country,
@@ -405,14 +420,18 @@ async function main() {
 					pw_ratio = excluded.pw_ratio, specs = excluded.specs, skins = excluded.skins,
 					image_url = coalesce(excluded.image_url, public.content_cars.image_url),
 					skin_images = case when jsonb_array_length(excluded.skin_images) > 0 then excluded.skin_images else public.content_cars.skin_images end,
-					server_ids = excluded.server_ids, updated_at = now()`;
+					server_ids = excluded.server_ids, updated_at = now()`,
+			(r) => `car ${r.model}`
+		);
 		// Cars no longer installed on any server disappear from the catalogue.
 		if (full && ok.length === cars.length) {
 			const gone =
 				await sql`delete from public.content_cars where model <> all(${ok.map((r) => r.model)}) returning model`;
 			if (gone.length) console.log(`Removed ${gone.length} cars no longer on any server`);
 		}
-		console.log(`Saved ${ok.length} cars (${cars.length - ok.length} failed)`);
+		console.log(
+			`Saved ${carsSaved.saved.length} cars (${cars.length - ok.length} failed to scrape, ${carsSaved.failed} failed to save)`
+		);
 	}
 
 	if (doTracks) {
@@ -422,13 +441,23 @@ async function main() {
 			)
 		);
 		for (const [s, l] of lists) console.log(`${s.slug}: ${l.length} tracks`);
-		const tracks = [...collect(lists, (t) => t.track).values()].slice(0, limit);
-		const layouts = tracks.flatMap(({ entry, servers }) =>
-			entry.layouts.map((layout) => ({ entry, layout, servers }))
-		);
+		const allTracks = collect(lists, (t) => t.track);
+		const trackKeys = storageKeys(allTracks.keys());
+		const tracks = [...allTracks.values()].slice(0, limit);
+		const layouts = tracks.flatMap(({ entry, servers }) => {
+			const layoutKeys = storageKeys(entry.layouts); // '' (no layouts) becomes "_"
+			const folder = (layout: string) =>
+				`tracks/${keyFor(trackKeys, entry.track)}/${keyFor(layoutKeys, layout)}`;
+			return entry.layouts.map((layout) => ({
+				entry,
+				layout,
+				servers,
+				folder: folder(layout)
+			}));
+		});
 		console.log(`Tracks: ${tracks.length} unique, ${layouts.length} layouts`);
-		const rows = await pool(layouts, concurrency, ({ entry, layout, servers }) =>
-			scrapeLayout(entry, layout, servers).catch((err: unknown) => {
+		const rows = await pool(layouts, concurrency, ({ entry, layout, servers, folder }) =>
+			scrapeLayout(entry, layout, servers, folder).catch((err: unknown) => {
 				console.warn(
 					`  ${entry.track}/${layout}: ${err instanceof Error ? err.message : String(err)}`
 				);
@@ -436,8 +465,9 @@ async function main() {
 			})
 		);
 		const ok = rows.filter((r) => r !== null);
-		for (const r of ok)
-			await sql`
+		const tracksSaved = await saveEach(
+			ok,
+			(r) => sql`
 				insert into public.content_tracks ${sql({ ...r, updated_at: new Date() } as never)}
 				on conflict (track_name, track_config) do update set
 					name = excluded.name, track_title = excluded.track_title, country = excluded.country,
@@ -447,7 +477,9 @@ async function main() {
 					download_url = excluded.download_url,
 					preview_url = coalesce(excluded.preview_url, public.content_tracks.preview_url),
 					map_url = coalesce(excluded.map_url, public.content_tracks.map_url),
-					server_ids = excluded.server_ids, updated_at = now()`;
+					server_ids = excluded.server_ids, updated_at = now()`,
+			(r) => `track ${r.track_name}/${r.track_config}`
+		);
 		if (full && ok.length === layouts.length) {
 			const gone = await sql`
 				delete from public.content_tracks t
@@ -457,7 +489,9 @@ async function main() {
 				) returning track_name`;
 			if (gone.length) console.log(`Removed ${gone.length} layouts no longer on any server`);
 		}
-		console.log(`Saved ${ok.length} track layouts (${layouts.length - ok.length} failed)`);
+		console.log(
+			`Saved ${tracksSaved.saved.length} track layouts (${layouts.length - ok.length} failed to scrape, ${tracksSaved.failed} failed to save)`
+		);
 		// Readable circuit names, years and layouts for installed tracks too (same rules as sessions).
 		console.log(`Track names: ${await syncTrackInfo(sql)} written`);
 	}

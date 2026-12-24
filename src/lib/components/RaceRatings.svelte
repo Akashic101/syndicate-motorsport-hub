@@ -332,7 +332,7 @@
 									· {carName(r.car_model)}
 								</span>{/if}
 						</p>
-						<p class="text-xs text-muted-foreground">{day(r.updated_at)}</p>
+						{#if r.updated_at}<p class="text-xs text-muted-foreground">{day(r.updated_at)}</p>{/if}
 					</div>
 					<dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
 						{#each CRITERIA as c (c.key)}

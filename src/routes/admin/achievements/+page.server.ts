@@ -1,20 +1,19 @@
 import { error, fail } from '@sveltejs/kit';
-import { modName, writer } from '#lib/server/admin.ts';
-import { supabase } from '#lib/server/supabase.ts';
+import { modName, reader, writer } from '#lib/server/admin.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Only mods get here: hooks.server.ts checks the Discord role for every /admin request.
 
 export const load: PageServerLoad = async ({ url }) => {
 	const [achievements, stats] = await Promise.all([
-		supabase
+		reader()
 			.from('achievements')
 			.select(
 				'key, name, description, category, level, hidden, rule, threshold, icon_url, sort_order, edited_at, edited_by'
 			)
 			.order('sort_order')
 			.order('key'),
-		supabase.from('achievement_stats').select('key, unlocked')
+		reader().from('achievement_stats').select('key, unlocked')
 	]);
 	if (achievements.error) error(500, `Couldn't load achievements: ${achievements.error.message}`);
 	const unlocked = new Map((stats.data ?? []).map((s) => [s.key, s.unlocked ?? 0]));

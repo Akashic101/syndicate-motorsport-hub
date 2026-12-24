@@ -3,7 +3,6 @@
 // up to five they picked come first (driver_settings.pinned_trophies); the rest follow.
 
 export const TROPHY_POSITIONS = [1, 2, 3] as const;
-export type TrophyPosition = (typeof TROPHY_POSITIONS)[number];
 
 /** Trophies a driver can pick for the top of their profile. */
 export const SHOWCASE_TROPHIES = 5;

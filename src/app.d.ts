@@ -16,6 +16,8 @@ declare global {
 			supabase: SupabaseClient<Database>;
 			/** The signed-in user, checked with Supabase Auth on first use; null when signed out. */
 			session: () => Promise<Session | null>;
+			/** True only on admin requests whose visitor passed the mod check in hooks.server.ts. */
+			mod: boolean;
 		}
 		// interface PageData {}
 		// interface PageState {}
