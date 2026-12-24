@@ -3,6 +3,7 @@ import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import decodeWebp, { init as initWebp } from '@jsquash/webp/decode.js';
 import { encode as encodePng } from 'fast-png';
 import { read } from '$app/server';
+import { SUPABASE_URL } from '$app/env/private';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm?url';
 import webpWasm from '@jsquash/webp/codec/dec/webp_dec.wasm?url';
 import saira400 from './fonts/saira-400.ttf';
@@ -12,6 +13,7 @@ import raceSport from './fonts/race-sport.ttf';
 import logo from '#lib/assets/syndicate-logo.svg?raw';
 import { nation } from '#lib/nations.ts';
 import { site } from '#lib/site.ts';
+import { isOwnStorageImage } from './images.ts';
 
 // Link previews (Open Graph images, 1200×630) for Discord, Bluesky, WhatsApp and co.
 // Satori lays the card out as SVG, resvg turns it into a PNG. Both run as WebAssembly, so the
@@ -105,14 +107,14 @@ async function flagData(code: string | null | undefined): Promise<string | null>
 }
 
 /** Our content and poster images only, as a data URL resvg can draw (WebP becomes PNG). */
-const ALLOWED_IMAGE_HOSTS = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\//;
-
 async function imageData(url: string): Promise<string | null> {
-	if (!ALLOWED_IMAGE_HOSTS.test(url)) return null;
+	if (!isOwnStorageImage(url, SUPABASE_URL)) return null;
 	try {
-		const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+		// No redirects: they could lead away from our storage.
+		const res = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'error' });
 		if (!res.ok) return null;
 		const type = res.headers.get('content-type') ?? '';
+		if (Number(res.headers.get('content-length') ?? 0) > 8 * 1024 * 1024) return null;
 		const buf = await res.arrayBuffer();
 		if (buf.byteLength > 8 * 1024 * 1024) return null;
 		if (type.includes('webp') || url.endsWith('.webp')) {

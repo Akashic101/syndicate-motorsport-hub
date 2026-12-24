@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	classifyTags,
+	codePoint,
 	lastPage,
 	lenientJson,
 	parseCarJson,
@@ -9,8 +10,10 @@ import {
 	parseSkins,
 	parseTrackJson,
 	parseTrackList,
-	plainText
+	plainText,
+	safeDecodeURIComponent
 } from './content-parse.ts';
+import { MAX_LIST_PAGE } from './limits.ts';
 
 const carList = `
 <a href="/cars?page=0">1</a><a href="/cars?page=13">14</a>
@@ -171,5 +174,130 @@ describe('ui json', () => {
 			transmission: 'semiautomatic',
 			series: ['#GTC60']
 		});
+	});
+});
+
+describe('download links', () => {
+	const carWith = (href: string) =>
+		`<div class="car-wrapper"><h3>Car</h3><a class="download-car" href="${href}"></a><a href="/car/x"></a></div>`;
+	const trackWith = (href: string) =>
+		`<div class="track-wrapper"><h3>Track</h3><a class="download-track" target="_blank" href="${href}"></a><a href="/track/x"></a></div>`;
+	const car = (href: string) => parseCarList(carWith(href))[0]!.downloadUrl;
+	const track = (href: string) => parseTrackList(trackWith(href))[0]!.downloadUrl;
+
+	it('keeps http(s) links, with entities decoded', () => {
+		for (const get of [car, track]) {
+			expect(get('https://example.test/dl?a=1&amp;b=2')).toBe('https://example.test/dl?a=1&b=2');
+			expect(get('http://example.test/x')).toBe('http://example.test/x');
+			expect(get(' https://example.test/x ')).toBe('https://example.test/x');
+		}
+	});
+
+	it.each([
+		'javascript:alert(1)',
+		'JAVASCRIPT:alert(1)',
+		'&#106;avascript:alert(1)',
+		'&#106;&#97;&#118;&#97;&#115;&#99;&#114;&#105;&#112;&#116;&#58;alert(1)',
+		'java&#9;script:alert(1)',
+		'java&#10;script:alert(1)',
+		'java&#13;script:alert(1)',
+		'&#0;javascript:alert(1)',
+		'&#x6a;avascript:alert(1)',
+		'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==',
+		'&#100;ata:text/html,x',
+		'vbscript:msgbox(1)',
+		'file:///etc/passwd',
+		'/downloads/relative',
+		'//example.test/protocol-relative',
+		'ftp://example.test/x',
+		'https://',
+		'&#99999999;',
+		'   '
+	])('drops %j', (href) => {
+		expect(car(href)).toBeNull();
+		expect(track(href)).toBeNull();
+	});
+
+	it('is null when there is no download link', () => {
+		expect(
+			parseCarList('<div class="car-wrapper"><h3>C</h3><a href="/car/x"></a></div>')[0]!.downloadUrl
+		).toBeNull();
+		expect(
+			parseTrackList('<div class="track-wrapper"><h3>T</h3><a href="/track/x"></a></div>')[0]!
+				.downloadUrl
+		).toBeNull();
+	});
+});
+
+describe('entities', () => {
+	it('codePoint is null outside the Unicode range', () => {
+		expect(codePoint(65)).toBe('A');
+		expect(codePoint(0x10ffff)).toBe(String.fromCodePoint(0x10ffff));
+		expect(codePoint(0x110000)).toBeNull();
+		expect(codePoint(-1)).toBeNull();
+		expect(codePoint(1.5)).toBeNull();
+		expect(codePoint(Number.NaN)).toBeNull();
+		expect(codePoint(Number('9'.repeat(400)))).toBeNull();
+	});
+
+	it('a car name with an out-of-range entity does not break the whole page', () => {
+		const html =
+			'<div class="car-wrapper"><h3>Bad &#99999999; car</h3><a href="/car/bad"></a></div>' +
+			'<div class="car-wrapper"><h3>Good</h3><a href="/car/good"></a></div>';
+		expect(parseCarList(html).map((c) => c.name)).toEqual(['Bad &#99999999; car', 'Good']);
+		expect(plainText('x &#1114112; y')).toBe('x &#1114112; y');
+	});
+
+	it('safeDecodeURIComponent returns malformed input as it is', () => {
+		expect(safeDecodeURIComponent('a%20b')).toBe('a b');
+		expect(safeDecodeURIComponent('%E0%A4%A')).toBe('%E0%A4%A');
+		expect(safeDecodeURIComponent('100%')).toBe('100%');
+	});
+});
+
+describe('lastPage limits', () => {
+	it('clamps a huge page number', () => {
+		expect(MAX_LIST_PAGE).toBe(500);
+		expect(lastPage('<a href="/cars?page=99999999999">x</a>')).toBe(MAX_LIST_PAGE);
+		expect(lastPage('<a href="/cars?page=1e9">x</a>')).toBe(1);
+		expect(lastPage(`<a href="?page=${'9'.repeat(400)}">x</a>`)).toBe(MAX_LIST_PAGE);
+	});
+
+	it('keeps page numbers at and below the limit', () => {
+		expect(lastPage('?page=500')).toBe(500);
+		expect(lastPage('?page=499 ?page=3')).toBe(499);
+		expect(lastPage('?page=501')).toBe(500);
+	});
+
+	it('copes with very many page links', () => {
+		const html = Array.from({ length: 200_000 }, (_, i) => `?page=${i % 400}`).join(' ');
+		expect(lastPage(html)).toBe(399);
+	});
+});
+
+describe('classifyTags with mod-author tags', () => {
+	it.each([
+		'constructor',
+		'toString',
+		'__proto__',
+		'hasOwnProperty',
+		'valueOf',
+		'isPrototypeOf',
+		'__defineGetter__',
+		'toLocaleString',
+		'CONSTRUCTOR',
+		'__PROTO__'
+	])('ignores the tag %j', (tag) => {
+		expect(classifyTags([tag])).toEqual({ drivetrain: null, transmission: null, series: [] });
+		expect(classifyTags([tag, 'AWD']).drivetrain).toBe('AWD');
+		expect(classifyTags([tag, '4wd']).drivetrain).toBe('AWD');
+	});
+
+	it('classifies every known drivetrain', () => {
+		expect(classifyTags(['rwd']).drivetrain).toBe('RWD');
+		expect(classifyTags(['FWD']).drivetrain).toBe('FWD');
+		expect(classifyTags(['awd']).drivetrain).toBe('AWD');
+		expect(classifyTags(['4WD']).drivetrain).toBe('AWD');
+		expect(classifyTags([]).drivetrain).toBeNull();
 	});
 });

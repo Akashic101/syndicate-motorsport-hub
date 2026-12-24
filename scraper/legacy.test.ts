@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	achievementRule,
+	championshipLinks,
 	championshipSlug,
 	championshipStatus,
 	normaliseCategory,
@@ -62,5 +63,47 @@ describe('championships', () => {
 		expect(championshipStatus('Active')).toBe('running');
 		expect(championshipStatus('Planned')).toBe('upcoming');
 		expect(championshipStatus(null)).toBe('upcoming');
+	});
+});
+
+describe('achievementRule with odd subcategories', () => {
+	it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', 'Constructor '])(
+		'has no rule for %j',
+		(sub) => {
+			expect(achievementRule(a(sub, 10))).toBeNull();
+		}
+	);
+});
+
+describe('championshipLinks', () => {
+	it('keeps http(s) links', () => {
+		expect(
+			championshipLinks(' https://forms.example.test/signup ', 'http://example.test/info')
+		).toEqual({
+			sign_up_url: 'https://forms.example.test/signup',
+			info_url: 'http://example.test/info'
+		});
+	});
+
+	it('drops empty values', () => {
+		expect(championshipLinks(null, undefined)).toEqual({ sign_up_url: null, info_url: null });
+		expect(championshipLinks('', '   ')).toEqual({ sign_up_url: null, info_url: null });
+	});
+
+	it.each([
+		'javascript:alert(document.cookie)',
+		'JavaScript:alert(1)',
+		'java\tscript:alert(1)',
+		'java\nscript:alert(1)',
+		'\u0001javascript:alert(1)',
+		'data:text/html,<script>alert(1)</script>',
+		'vbscript:msgbox(1)',
+		'file:///etc/passwd',
+		'/relative/path',
+		'//example.test/x',
+		'see discord',
+		'www.example.test'
+	])('drops %j', (url) => {
+		expect(championshipLinks(url, url)).toEqual({ sign_up_url: null, info_url: null });
 	});
 });

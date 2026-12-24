@@ -1,15 +1,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { formValues, iconProblem, parseAchievementForm } from '#lib/admin-achievements.ts';
 import { adminAchievementsHref } from '#lib/links.ts';
-import { modName, uploadIcon, writer } from '#lib/server/admin.ts';
-import { supabase } from '#lib/server/supabase.ts';
+import { modName, reader, uploadIcon, writer } from '#lib/server/admin.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Only mods get here: hooks.server.ts checks the Discord role for every /admin request.
 
 export const load: PageServerLoad = async () => {
 	// New ones go to the end unless the mod picks another place.
-	const { data } = await supabase
+	const { data } = await reader()
 		.from('achievements')
 		.select('sort_order')
 		.order('sort_order', { ascending: false })

@@ -1,8 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { adminClient } from '#lib/server/auth.ts';
-import { modName, writer } from '#lib/server/admin.ts';
+import { modName, reader, writer } from '#lib/server/admin.ts';
 import { fetchAll } from '#lib/server/queries.ts';
-import { supabase } from '#lib/server/supabase.ts';
 import {
 	circuitFacts,
 	itemForArticle,
@@ -17,7 +16,7 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
 	const [names, content, circuits] = await Promise.all([
 		fetchAll((from, to) =>
-			supabase
+			reader()
 				.from('track_info')
 				.select('track_name, name')
 				.order('track_name')
@@ -25,14 +24,14 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 				.range(from, to)
 		),
 		fetchAll((from, to) =>
-			supabase
+			reader()
 				.from('content_tracks')
 				.select('track_name, name, country, is_mod')
 				.order('track_name')
 				.order('track_config')
 				.range(from, to)
 		),
-		supabase
+		reader()
 			.from('circuits')
 			.select(
 				'track_name, wikidata_id, match_source, label, racingcircuits_url, opened, country, synced_at, updated_by'

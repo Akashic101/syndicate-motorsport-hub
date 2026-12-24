@@ -9,7 +9,7 @@
  *   bun run scrape --tracks-only    # only re-infer track names, years and layouts
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
 	awardAchievements,
@@ -23,7 +23,9 @@ import {
 	syncTrackInfo,
 	type Server
 } from './db.ts';
+import { resultCachePath } from './cache.ts';
 import { fetchResultsPage, fetchText, resultFileUrl } from './http.ts';
+import { FutureSessionError } from './parse.ts';
 
 /** Stop walking list pages after this many pages in a row with only known sessions. */
 const KNOWN_PAGES_BEFORE_STOP = 2;
@@ -84,13 +86,7 @@ async function listFiles(server: Server, known: Set<string>, full: boolean) {
 }
 
 async function download(server: Server, fileName: string): Promise<string> {
-	const cachePath = cacheDir
-		? join(
-				cacheDir,
-				new URL(server.base_url).host.replace(/[^a-z0-9.-]/gi, '_'),
-				`${fileName}.json`
-			)
-		: null;
+	const cachePath = cacheDir ? resultCachePath(cacheDir, server.base_url, fileName) : null;
 	if (cachePath) {
 		try {
 			return await readFile(cachePath, 'utf8');
@@ -100,7 +96,7 @@ async function download(server: Server, fileName: string): Promise<string> {
 	}
 	const text = await fetchText(resultFileUrl(server.base_url, fileName));
 	if (cachePath) {
-		await mkdir(join(cachePath, '..'), { recursive: true });
+		await mkdir(dirname(cachePath), { recursive: true });
 		await writeFile(cachePath, text);
 	}
 	return text;
@@ -138,6 +134,7 @@ interface ServerSummary {
 	listed: number;
 	imported: number;
 	duplicates: number;
+	skipped: number;
 	failed: number;
 	error?: string;
 }
@@ -148,6 +145,7 @@ async function scrapeServer(server: Server): Promise<ServerSummary> {
 		listed: 0,
 		imported: 0,
 		duplicates: 0,
+		skipped: 0,
 		failed: 0
 	};
 	let title: string | null = null;
@@ -171,10 +169,17 @@ async function scrapeServer(server: Server): Promise<ServerSummary> {
 				if (outcome === 'duplicate') summary.duplicates++;
 				else summary.imported++;
 			} catch (err) {
-				summary.failed++;
-				const message = err instanceof Error ? err.message : String(err);
-				failures.push(`${fileName}: ${message}`);
-				log(server, `FAILED ${fileName}: ${message}`);
+				if (err instanceof FutureSessionError) {
+					// Not imported and not an error: it is listed again next run and imported once
+					// its date is no longer in the future.
+					summary.skipped++;
+					log(server, `SKIPPED ${fileName}: ${err.message}`);
+				} else {
+					summary.failed++;
+					const message = err instanceof Error ? err.message : String(err);
+					failures.push(`${fileName}: ${message}`);
+					log(server, `FAILED ${fileName}: ${message}`);
+				}
 			}
 			done++;
 			if (done % 100 === 0) log(server, `${done}/${todo.length}`);
@@ -192,7 +197,7 @@ async function scrapeServer(server: Server): Promise<ServerSummary> {
 	}
 	log(
 		server,
-		`done: ${summary.imported} imported, ${summary.duplicates} copies of other servers' sessions, ${summary.failed} failed`
+		`done: ${summary.imported} imported, ${summary.duplicates} copies of other servers' sessions, ${summary.skipped} skipped (dated in the future), ${summary.failed} failed`
 	);
 	return summary;
 }

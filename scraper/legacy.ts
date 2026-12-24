@@ -1,5 +1,8 @@
 /** Mapping from the old Supabase project's shapes to this project's. Pure functions, tested. */
 
+import { httpUrl } from '../src/lib/safe-url.ts';
+import { own } from './own.ts';
+
 export interface LegacyAchievement {
 	id: number;
 	key: string;
@@ -26,7 +29,7 @@ const RULES: Record<string, Rule> = {
 };
 
 export function achievementRule(a: LegacyAchievement): { rule: Rule; threshold: number } | null {
-	const rule = RULES[(a.subcategory ?? '').trim().toLowerCase()];
+	const rule = own(RULES, (a.subcategory ?? '').trim().toLowerCase());
 	if (!rule || a.threshold == null || a.threshold <= 0) return null;
 	return { rule, threshold: a.threshold };
 }
@@ -61,4 +64,15 @@ export function championshipStatus(status: string | null): ChampionshipStatus {
 	if (/sign|regist|open/.test(s)) return 'signup';
 	if (/run|active|ongoing|live|progress/.test(s)) return 'running';
 	return 'upcoming';
+}
+
+/**
+ * A championship's sign-up and info links from the old project's free-text fields. They are
+ * shown as links, so anything but an absolute http(s) URL (javascript:, data:, …) is dropped.
+ */
+export function championshipLinks(
+	signUp: string | null | undefined,
+	moreInfo: string | null | undefined
+): { sign_up_url: string | null; info_url: string | null } {
+	return { sign_up_url: httpUrl(signUp), info_url: httpUrl(moreInfo) };
 }

@@ -11,16 +11,25 @@ import { trophyCase } from '#lib/trophies.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, setHeaders }) => {
-	const [stats, settings] = await Promise.all([
+	const [stats, switches, details] = await Promise.all([
 		supabase.from('driver_stats').select('*').eq('guid', params.guid).maybeSingle(),
 		supabase
 			.from('driver_settings')
+			.select('display_name, nation, profile_public, wrapped_shared')
+			.eq('steam_guid', params.guid)
+			.maybeSingle(),
+		// Bio, channels, hardware and pins: the database shows them for public profiles only.
+		supabase
+			.from('driver_profiles')
 			.select(
-				'display_name, nation, profile_public, pinned_achievements, pinned_trophies, wrapped_shared, bio, youtube, twitch, bluesky, show_steam, hardware'
+				'pinned_achievements, pinned_trophies, bio, youtube, twitch, bluesky, show_steam, hardware'
 			)
 			.eq('steam_guid', params.guid)
 			.maybeSingle()
 	]);
+	const settings = {
+		data: switches.data ? { ...switches.data, ...(details.data ?? {}) } : null
+	};
 	const driver = must(stats);
 	if (!driver) error(404, 'Driver not found');
 

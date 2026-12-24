@@ -284,3 +284,99 @@ describe('Server Manager pages', () => {
 		expect(decodeEntities('A &amp; B &#39;s &quot;x&quot;')).toBe('A & B \'s "x"');
 	});
 });
+
+describe('keys from the export are looked up as own keys only', () => {
+	it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])(
+		'labels a classic session called %j with its own name',
+		(key) => {
+			const s = scoreChampionship(
+				championship([event(1, { [key]: results('PRACTICE', 'p1', [{ guid: A, time: 1 }]) })])
+			);
+			const ref = s.rounds[0]!.sessions.find((x) => x.key === key);
+			expect(ref?.label).toBe(key);
+			expect(typeof ref?.label).toBe('string');
+		}
+	);
+
+	it('still labels the known sessions', () => {
+		const s = scoreChampionship(
+			championship([
+				event(1, {
+					QUALIFY: results('QUALIFY', 'q1', [{ guid: A, time: 1 }]),
+					RACE: results('RACE', 'r1', [{ guid: A, time: 1 }])
+				})
+			])
+		);
+		expect(s.rounds[0]!.sessions.map((x) => x.label)).toEqual(['Qualifying', 'Race']);
+	});
+
+	function weekend(classId: string, points: Record<string, unknown>, type = 'RACE') {
+		const done = '2026-01-01T21:00:00Z';
+		const c = championship([
+			event(
+				1,
+				{},
+				{
+					Sessions: null,
+					RaceWeekendID: 'weekend-1',
+					RaceWeekend: {
+						Name: 'Weekend',
+						Sessions: [
+							{
+								ID: 'ws-1',
+								StartedTime: done,
+								CompletedTime: done,
+								RaceConfig: { Track: 'monza', TrackLayout: '', Sessions: { [type]: {} } },
+								Points: points as never,
+								Results: {
+									...results(type, 'w1', [
+										{ guid: A, time: 1000 },
+										{ guid: B, time: 1001 }
+									]),
+									Type: type
+								}
+							}
+						]
+					}
+				}
+			)
+		]);
+		c.Classes![0]!.ID = classId;
+		for (const r of c.Events![0]!.RaceWeekend!.Sessions![0]!.Results!.Result!) r.ClassID = classId;
+		return c;
+	}
+
+	it('scores a race-weekend class with its own points table', () => {
+		const s = scoreChampionship(weekend(CLASS, { [CLASS]: { Places: [25, 18] } }));
+		expect(pts(s)).toEqual({ Alice: 25, Bob: 18 });
+	});
+
+	it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+		'does not take an inherited member as the points of class %j',
+		(classId) => {
+			const s = scoreChampionship(weekend(classId, {}));
+			expect(s.results).toEqual([]);
+		}
+	);
+
+	it.each(['constructor', 'toString', 'valueOf'])(
+		'labels a race-weekend session of type %j with its own name',
+		(type) => {
+			const s = scoreChampionship(weekend(CLASS, { [CLASS]: { Places: [1] } }, type));
+			expect(s.rounds[0]!.sessions[0]!.label).toBe(type);
+		}
+	);
+});
+
+describe('decodeEntities', () => {
+	it('decodes decimal and hex entities', () => {
+		expect(decodeEntities('80&#39;s &#x41;&#X42; &amp;')).toBe("80's AB &");
+	});
+
+	it('leaves out-of-range entities as they are instead of throwing', () => {
+		expect(decodeEntities('a&#99999999;b')).toBe('a&#99999999;b');
+		expect(decodeEntities('a&#x110000;b')).toBe('a&#x110000;b');
+		expect(decodeEntities('a&#xFFFFFFFFFFFF;b')).toBe('a&#xFFFFFFFFFFFF;b');
+		expect(decodeEntities('&#1114111;')).toBe(String.fromCodePoint(0x10ffff));
+	});
+});

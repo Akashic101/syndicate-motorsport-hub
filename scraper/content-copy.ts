@@ -6,6 +6,7 @@
  *   SOURCE_DATABASE_URL=… DATABASE_URL=… bun scraper/content-copy.ts
  */
 import { connect, refreshStats, syncTrackInfo } from './db.ts';
+import { updateSetClause } from './sql-ident.ts';
 
 const sourceUrl = process.env.SOURCE_DATABASE_URL;
 const targetUrl = process.env.DATABASE_URL;
@@ -29,14 +30,15 @@ try {
 			continue;
 		}
 		const columns = Object.keys(rows[0]!);
-		const update = columns.filter((c) => !(key as readonly string[]).includes(c));
+		// Column names go into SQL text: validated and quoted (throws on anything unexpected).
+		const setClause = updateSetClause(columns, key);
 		await target.begin(async (tx) => {
 			for (let i = 0; i < rows.length; i += 500) {
 				const chunk = rows.slice(i, i + 500);
 				await tx`
 					insert into public.${tx(table)} ${tx(chunk as never, columns)}
 					on conflict (${tx(key as unknown as string[])}) do update set
-					${tx.unsafe(update.map((c) => `"${c}" = excluded."${c}"`).join(', '))}`;
+					${tx.unsafe(setClause)}`;
 			}
 			// Rows that the source no longer has (removed from the servers).
 			if (table === 'content_cars') {

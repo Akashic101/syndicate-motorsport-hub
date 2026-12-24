@@ -41,7 +41,8 @@ export interface PublicRating extends Scores {
 	driver_name: string | null;
 	car_model: string | null;
 	comment: string | null;
-	updated_at: string;
+	/** Only for public ratings: a private rating's time could tell who gave it. */
+	updated_at: string | null;
 }
 
 export interface Summary {

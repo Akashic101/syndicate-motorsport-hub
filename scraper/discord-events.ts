@@ -3,6 +3,8 @@
  * https://discord.com/developers/docs/resources/guild-scheduled-event
  */
 
+import { own } from './own.ts';
+
 export interface DiscordScheduledEvent {
 	id: string;
 	guild_id: string;
@@ -101,7 +103,7 @@ export function toCalendarRow(e: DiscordScheduledEvent, series: Series[]) {
 		location: placeName(e.entity_metadata?.location),
 		url: `https://discord.com/events/${e.guild_id}/${e.id}`,
 		image_url: coverUrl(e),
-		status: STATUS[e.status] ?? 'scheduled',
+		status: own(STATUS, e.status) ?? 'scheduled',
 		interested_count: typeof e.user_count === 'number' ? e.user_count : null,
 		raw
 	};

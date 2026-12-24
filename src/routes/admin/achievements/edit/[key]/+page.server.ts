@@ -6,22 +6,21 @@ import {
 	parseAchievementForm
 } from '#lib/admin-achievements.ts';
 import { adminAchievementsHref } from '#lib/links.ts';
-import { modName, uploadIcon, writer } from '#lib/server/admin.ts';
-import { supabase } from '#lib/server/supabase.ts';
+import { modName, reader, uploadIcon, writer } from '#lib/server/admin.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Only mods get here: hooks.server.ts checks the Discord role for every /admin request.
 
 export const load: PageServerLoad = async ({ params }) => {
 	const [achievement, stats] = await Promise.all([
-		supabase
+		reader()
 			.from('achievements')
 			.select(
 				'key, name, description, category, level, hidden, rule, threshold, icon_url, sort_order, edited_at, edited_by, legacy_id'
 			)
 			.eq('key', params.key)
 			.maybeSingle(),
-		supabase.from('achievement_stats').select('unlocked').eq('key', params.key).maybeSingle()
+		reader().from('achievement_stats').select('unlocked').eq('key', params.key).maybeSingle()
 	]);
 	if (achievement.error) error(500, `Couldn't load it: ${achievement.error.message}`);
 	if (!achievement.data) error(404, 'No such achievement');

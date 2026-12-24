@@ -1,3 +1,4 @@
+import { httpUrl } from '#lib/safe-url.ts';
 import { redirect } from '@sveltejs/kit';
 import { fetchAll } from '#lib/server/queries.ts';
 import { discordCounts, freshRecords, newcomers, recentUnlocks } from '#lib/server/home.ts';
@@ -61,7 +62,7 @@ export const load: PageServerLoad = async ({ url, setHeaders }) => {
 	setHeaders({ 'cache-control': 'public, max-age=120' });
 	return {
 		stats: community,
-		upcoming: upcoming.data ?? [],
+		upcoming: (upcoming.data ?? []).map((e) => ({ ...e, url: httpUrl(e.url) })),
 		series: series.data ?? [],
 		championships: championships.data ?? [],
 		races: races.data ?? [],
