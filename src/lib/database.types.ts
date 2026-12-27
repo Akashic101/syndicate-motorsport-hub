@@ -1033,6 +1033,7 @@ export type Database = {
 					championship_xp: number;
 					community_xp: number;
 					driver_guid: string;
+					game_xp: number;
 					level: number;
 					practice_xp: number;
 					race_xp: number;
@@ -1045,6 +1046,7 @@ export type Database = {
 					championship_xp?: number;
 					community_xp?: number;
 					driver_guid: string;
+					game_xp?: number;
 					level: number;
 					practice_xp?: number;
 					race_xp?: number;
@@ -1056,6 +1058,7 @@ export type Database = {
 					championship_xp?: number;
 					community_xp?: number;
 					driver_guid?: string;
+					game_xp?: number;
 					level?: number;
 					practice_xp?: number;
 					race_xp?: number;
@@ -1958,6 +1961,114 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			track_game_excluded: {
+				Row: {
+					circuit_id: string;
+					reason: string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					circuit_id: string;
+					reason?: string | null;
+				};
+				Update: {
+					circuit_id?: string;
+					reason?: string | null;
+				};
+				Relationships: [];
+			};
+			track_game_plays: {
+				Row: {
+					day: string;
+					driver_guid: string;
+					finished_at: string | null;
+					guesses: string[];
+					solved: boolean;
+					started_at: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					day: string;
+					driver_guid: string;
+					finished_at?: string | null;
+					guesses?: string[];
+					solved?: boolean;
+					started_at?: string;
+				};
+				Update: {
+					day?: string;
+					driver_guid?: string;
+					finished_at?: string | null;
+					guesses?: string[];
+					solved?: boolean;
+					started_at?: string;
+				};
+				Relationships: [];
+			};
+			track_game_puzzles: {
+				Row: {
+					circuit_id: string;
+					country: string;
+					created_at: string;
+					day: string;
+					first_race: string;
+					last_winner: string | null;
+					latitude: number;
+					layout_year: number | null;
+					length_m: number | null;
+					longitude: number;
+					map_url: string;
+					name: string;
+					number: number;
+					opened: number | null;
+					preview_url: string;
+					races: number;
+					track_config: string;
+					track_name: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					circuit_id: string;
+					country: string;
+					created_at?: string;
+					day: string;
+					first_race: string;
+					last_winner?: string | null;
+					latitude: number;
+					layout_year?: number | null;
+					length_m?: number | null;
+					longitude: number;
+					map_url: string;
+					name: string;
+					number: number;
+					opened?: number | null;
+					preview_url: string;
+					races: number;
+					track_config: string;
+					track_name: string;
+				};
+				Update: {
+					circuit_id?: string;
+					country?: string;
+					created_at?: string;
+					day?: string;
+					first_race?: string;
+					last_winner?: string | null;
+					latitude?: number;
+					layout_year?: number | null;
+					length_m?: number | null;
+					longitude?: number;
+					map_url?: string;
+					name?: string;
+					number?: number;
+					opened?: number | null;
+					preview_url?: string;
+					races?: number;
+					track_config?: string;
+					track_name?: string;
+				};
+				Relationships: [];
+			};
 			track_info: {
 				Row: {
 					decade: boolean;
@@ -2420,6 +2531,41 @@ export type Database = {
 				ComputedFields: never;
 				Relationships: [];
 			};
+			track_game_circuits: {
+				Row: {
+					aliases: string[] | null;
+					circuit_id: string | null;
+					country: string | null;
+					first_race: string | null;
+					latitude: number | null;
+					layout_year: number | null;
+					length_m: number | null;
+					longitude: number | null;
+					map_url: string | null;
+					name: string | null;
+					opened: number | null;
+					preview_url: string | null;
+					races: number | null;
+					track_config: string | null;
+					track_name: string | null;
+				};
+				ComputedFields: never;
+				Relationships: [];
+			};
+			track_game_results: {
+				Row: {
+					day: string | null;
+					driver_guid: string | null;
+					finished_at: string | null;
+					guesses: number | null;
+					points: number | null;
+					solved: boolean | null;
+					streak: number | null;
+					xp: number | null;
+				};
+				ComputedFields: never;
+				Relationships: [];
+			};
 			track_stats: {
 				Row: {
 					first_date: string | null;
@@ -2538,6 +2684,30 @@ export type Database = {
 					car_model: string;
 					drivers: number;
 				}[];
+			};
+			track_game_board: {
+				Args: { p_from: string | null; p_limit?: number };
+				Returns: {
+					avg_guesses: number | null;
+					best_streak: number;
+					current_streak: number;
+					driver_guid: string;
+					has_page: boolean;
+					name: string;
+					place: number;
+					played: number;
+					points: number;
+					solved: number;
+				}[];
+			};
+			track_game_day: { Args: Record<PropertyKey, never>; Returns: string };
+			track_game_guess: {
+				Args: { p_circuit: string; p_day: string; p_guid: string };
+				Returns: string[];
+			};
+			track_game_today: {
+				Args: Record<PropertyKey, never>;
+				Returns: Database['public']['Tables']['track_game_puzzles']['Row'][];
 			};
 			track_leaderboard: {
 				Args: {

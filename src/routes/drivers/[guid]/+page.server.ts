@@ -168,7 +168,8 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 						practice: levelRow.practice_xp,
 						championship: levelRow.championship_xp,
 						achievement: levelRow.achievement_xp,
-						community: levelRow.community_xp
+						community: levelRow.community_xp,
+						game: levelRow.game_xp
 					},
 					recent: (must(xpEvents) ?? []).map((e) => ({
 						source: e.source as XpSource,
