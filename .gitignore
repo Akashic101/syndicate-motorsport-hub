@@ -25,3 +25,6 @@ vite.config.ts.timestamp-*
 
 # Local scraper download cache
 /.cache
+
+# Local docs and mockups
+/docs

@@ -16,6 +16,7 @@
 		resultsHref,
 		serversHref,
 		supportHref,
+		trackOfTheDayHref,
 		tracksHref
 	} from '#lib/links.ts';
 	import { site } from '#lib/site.ts';
@@ -42,7 +43,8 @@
 			label: 'Community',
 			items: [
 				{ href: driversHref(), label: 'Drivers' },
-				{ href: compareHref(), label: 'Compare drivers' }
+				{ href: compareHref(), label: 'Compare drivers' },
+				{ href: trackOfTheDayHref(), label: 'Track of the Day' }
 			]
 		},
 		{ label: 'Support', items: [{ href: supportHref(), label: 'Support us' }] }

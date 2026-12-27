@@ -66,6 +66,8 @@
 		if (e.source === 'championship')
 			return `${e.championship?.name ?? 'Championship'}${d.standing && d.result ? ` · P${String(d.standing)}` : ''}`;
 		if (e.source === 'achievement') return `Achievement · ${e.achievement ?? ''}`;
+		if (e.source === 'game')
+			return `Track of the Day · ${d.solved ? `solved in ${String(d.guesses)}` : 'not solved'}`;
 		return d.rating ? 'Rated a race' : 'Filled in their profile';
 	}
 

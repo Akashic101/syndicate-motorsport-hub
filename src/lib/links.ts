@@ -66,6 +66,11 @@ export function compareHref(a?: string | null, b?: string | null): ResolvedPathn
 	return resolve(`/compare${query({ a, b })}` as `/compare?${string}`);
 }
 
+/** The daily guessing game. */
+export function trackOfTheDayHref(): ResolvedPathname {
+	return resolve('/track-of-the-day');
+}
+
 /** Sign-in, Discord, the Steam link and the driver's public profile. */
 export function settingsHref(params: Params = {}): ResolvedPathname {
 	return resolve(`/settings${query(params)}` as `/settings?${string}`);

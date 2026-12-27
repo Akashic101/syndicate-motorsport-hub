@@ -63,7 +63,8 @@ export const XP_SOURCES = {
 	practice: 'Practice & qualifying',
 	championship: 'Championships',
 	achievement: 'Achievements',
-	community: 'Community'
+	community: 'Community',
+	game: 'Track of the Day'
 } as const;
 export type XpSource = keyof typeof XP_SOURCES;
 

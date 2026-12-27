@@ -16,7 +16,7 @@ export const variables = defineEnvVars({
 	},
 	SUPABASE_SERVICE_ROLE_KEY: {
 		description:
-			'Supabase secret / service-role key. Server only, used for one thing: saving a Steam link after Steam confirmed it. Without it, linking Steam is switched off.',
+			'Supabase secret / service-role key. Server only. Used to save a Steam link after Steam confirmed it, for the admin pages and for Track of the Day. Without it, those are switched off.',
 		schema: (value) => value?.trim() || undefined
 	},
 	DISCORD_BOT_TOKEN: {

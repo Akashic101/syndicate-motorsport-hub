@@ -552,6 +552,7 @@ export async function xpStats(
 			case
 				when e.source = 'championship' then coalesce(c.name, 'a championship')
 				when e.source = 'achievement' then 'Achievement: ' || coalesce(a.name, e.achievement_key)
+				when e.source = 'game' then 'Track of the Day'
 				when e.session_id is not null then
 					coalesce(t.name, s.track_name) || case when t.year is not null then ' ' || t.year else '' end
 				else 'Practice'
