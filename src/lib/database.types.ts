@@ -2023,6 +2023,7 @@ export type Database = {
 					opened: number | null;
 					preview_url: string;
 					races: number;
+					round: string;
 					track_config: string;
 					track_name: string;
 				};
@@ -2044,6 +2045,7 @@ export type Database = {
 					opened?: number | null;
 					preview_url: string;
 					races: number;
+					round?: string;
 					track_config: string;
 					track_name: string;
 				};
@@ -2064,6 +2066,7 @@ export type Database = {
 					opened?: number | null;
 					preview_url?: string;
 					races?: number;
+					round?: string;
 					track_config?: string;
 					track_name?: string;
 				};
@@ -2700,11 +2703,13 @@ export type Database = {
 					solved: number;
 				}[];
 			};
+			track_game_change: { Args: { p_circuit: string | null }; Returns: undefined };
 			track_game_day: { Args: Record<PropertyKey, never>; Returns: string };
 			track_game_guess: {
 				Args: { p_circuit: string; p_day: string; p_guid: string };
 				Returns: string[];
 			};
+			track_game_reset: { Args: { p_what: string }; Returns: undefined };
 			track_game_today: {
 				Args: Record<PropertyKey, never>;
 				Returns: Database['public']['Tables']['track_game_puzzles']['Row'][];

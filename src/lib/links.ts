@@ -71,6 +71,11 @@ export function trackOfTheDayHref(): ResolvedPathname {
 	return resolve('/track-of-the-day');
 }
 
+/** The outline of the track in a round of the daily game. */
+export function trackGameMapHref(round: string): ResolvedPathname {
+	return resolve('/track-of-the-day/map/[round]', { round });
+}
+
 /** Sign-in, Discord, the Steam link and the driver's public profile. */
 export function settingsHref(params: Params = {}): ResolvedPathname {
 	return resolve(`/settings${query(params)}` as `/settings?${string}`);
@@ -106,6 +111,10 @@ export function adminCircuitsHref(): ResolvedPathname {
 
 export function adminChampionshipsHref(): ResolvedPathname {
 	return resolve('/admin/championships');
+}
+
+export function adminTrackGameHref(): ResolvedPathname {
+	return resolve('/admin/track-of-the-day');
 }
 
 export function adminWrappedHref(): ResolvedPathname {

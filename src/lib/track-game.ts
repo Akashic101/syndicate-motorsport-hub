@@ -24,9 +24,10 @@ export type Guess = {
 
 export type Clue = { label: string; value: string };
 
-export type GameState = {
-	day: string;
-	number: number;
+/** Today's puzzle, without the answer. `round` changes whenever the game starts afresh. */
+export type PuzzleInfo = { number: number; round: string };
+
+export type GameState = PuzzleInfo & {
 	/** The linked driver whose game this is; null when it only lives in this browser. */
 	guid: string | null;
 	guesses: Guess[];
