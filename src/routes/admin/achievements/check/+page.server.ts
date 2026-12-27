@@ -1,6 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { modName, writer } from '#lib/server/admin.ts';
-import { supabase } from '#lib/server/supabase.ts';
+import { modName, reader, writer } from '#lib/server/admin.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Only mods get here: hooks.server.ts checks the Discord role for every /admin request.
@@ -34,9 +33,9 @@ export const load: PageServerLoad = async () => {
 	const guids = [...new Set(list.map((c) => c.driver_guid))];
 	const [drivers, achievements] = await Promise.all([
 		guids.length
-			? supabase.from('driver_stats').select('guid, name').in('guid', guids)
+			? reader().from('driver_stats').select('guid, name').in('guid', guids)
 			: { data: [] as { guid: string; name: string }[] },
-		supabase.from('achievements').select('key, name, rule, threshold, icon_url, sort_order')
+		reader().from('achievements').select('key, name, rule, threshold, icon_url, sort_order')
 	]);
 	const names = new Map((drivers.data ?? []).map((d) => [d.guid, d.name]));
 	const defs = new Map((achievements.data ?? []).map((a) => [a.key, a]));

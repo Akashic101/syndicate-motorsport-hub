@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFileName, parseSession } from './parse.ts';
+import { FutureSessionError, MAX_FUTURE_MS, parseFileName, parseSession } from './parse.ts';
 import type { RawSession } from './types.ts';
 
 const BASE = 'http://example.test:8092';
@@ -319,5 +319,139 @@ describe('parseSession version 7', () => {
 		});
 		expect(p.drivers.map((d) => d.guid)).toEqual(['1', '2']);
 		expect(p.drivers[1]!.team).toBe('Fast');
+	});
+});
+
+describe('replay links', () => {
+	const replay = (url: string | null | undefined, baseUrl = BASE) =>
+		parseSession(
+			{ ...v7, Events: [{ ...v7.Events![0]!, ReplayURL: url }] },
+			{ fileName: '2026_12_8_22_21_RACE', baseUrl }
+		).events[0]!.replay_url;
+
+	it('resolves relative links against the server', () => {
+		expect(replay('/content/replays/1.gif')).toBe('http://example.test:8092/content/replays/1.gif');
+		expect(replay('content/replays/1.gif')).toBe('http://example.test:8092/content/replays/1.gif');
+		expect(replay('  /content/replays/1.gif  ')).toBe(
+			'http://example.test:8092/content/replays/1.gif'
+		);
+	});
+
+	it('keeps absolute http(s) links', () => {
+		expect(replay('https://cdn.example.test/r.gif')).toBe('https://cdn.example.test/r.gif');
+		expect(replay('//cdn.example.test/r.gif')).toBe('http://cdn.example.test/r.gif');
+	});
+
+	it.each([
+		'javascript:alert(1)',
+		'JavaScript:alert(1)',
+		' javascript:alert(1)',
+		'java\tscript:alert(1)',
+		'java\nscript:alert(1)',
+		'java\rscript:alert(1)',
+		'\u0000javascript:alert(1)',
+		'javascript\u0000:alert(1)',
+		'data:text/html,<script>alert(1)</script>',
+		'data:image/gif;base64,R0lGOD',
+		'vbscript:msgbox(1)',
+		'file:///etc/passwd',
+		'blob:http://x/1',
+		'ftp://x/y',
+		'mailto:a@b.c',
+		'about:blank',
+		'/content/\u0007x.gif'
+	])('drops %j', (url) => {
+		expect(replay(url)).toBeNull();
+	});
+
+	it('keeps an entity-encoded scheme harmless (it is a relative path, not a scheme)', () => {
+		expect(replay('&#106;avascript:alert(1)')).toBe(
+			'http://example.test:8092/&#106;avascript:alert(1)'
+		);
+	});
+
+	it('is null for empty values', () => {
+		expect(replay('')).toBeNull();
+		expect(replay('   ')).toBeNull();
+		expect(replay(null)).toBeNull();
+		expect(replay(undefined)).toBeNull();
+	});
+
+	it('is null when the server base URL is not http(s)', () => {
+		expect(replay('/content/r.gif', 'javascript:alert(1)//')).toBeNull();
+		expect(replay('/content/r.gif', 'not a url')).toBeNull();
+	});
+});
+
+describe('future-dated sessions', () => {
+	// v7 is dated 2026-12-08T22:21:00+01:00.
+	const sessionTime = new Date('2026-12-08T22:21:00+01:00').getTime();
+	const parseAt = (now: number, raw: RawSession = v7) =>
+		parseSession(raw, { fileName: '2026_12_8_22_21_RACE', baseUrl: BASE, now: new Date(now) });
+
+	it('allows a day of clock skew', () => {
+		expect(MAX_FUTURE_MS).toBe(24 * 60 * 60 * 1000);
+	});
+
+	it('accepts sessions in the past, now and less than a day ahead', () => {
+		expect(parseAt(sessionTime + 365 * 86_400_000).session.date.getTime()).toBe(sessionTime);
+		expect(() => parseAt(sessionTime)).not.toThrow();
+		expect(() => parseAt(sessionTime - 3_600_000)).not.toThrow();
+		expect(() => parseAt(sessionTime - MAX_FUTURE_MS + 1)).not.toThrow();
+	});
+
+	it('accepts a session exactly one day ahead', () => {
+		expect(() => parseAt(sessionTime - MAX_FUTURE_MS)).not.toThrow();
+	});
+
+	it('refuses a session one millisecond more than a day ahead', () => {
+		expect(() => parseAt(sessionTime - MAX_FUTURE_MS - 1)).toThrow(FutureSessionError);
+	});
+
+	it('refuses a session years ahead, with the file name and date in the message', () => {
+		const raw = { ...v7, Date: '2099-01-01T00:00:00Z' };
+		const err = (() => {
+			try {
+				parseAt(sessionTime, raw);
+			} catch (e) {
+				return e;
+			}
+		})();
+		expect(err).toBeInstanceOf(FutureSessionError);
+		expect(err).toBeInstanceOf(Error);
+		expect((err as Error).message).toContain('2026_12_8_22_21_RACE');
+		expect((err as Error).message).toContain('2099-01-01T00:00:00.000Z');
+	});
+
+	it('refuses a far-future year that would pin a driver name', () => {
+		expect(() => parseAt(Date.now(), { ...v7, Date: '9999-12-31T23:59:59Z' })).toThrow(
+			FutureSessionError
+		);
+	});
+
+	it('uses the real clock when no time is given', () => {
+		expect(() =>
+			parseSession(
+				{ ...v7, Date: new Date(Date.now() + 2 * MAX_FUTURE_MS).toISOString() },
+				{ fileName: 'x', baseUrl: BASE }
+			)
+		).toThrow(FutureSessionError);
+		expect(() =>
+			parseSession(
+				{ ...v7, Date: new Date(Date.now() + MAX_FUTURE_MS / 2).toISOString() },
+				{ fileName: 'x', baseUrl: BASE }
+			)
+		).not.toThrow();
+	});
+
+	it('still refuses a missing date with a plain error', () => {
+		expect(() => parseAt(sessionTime, { ...v7, Date: '0001-01-01T00:00:00Z' })).toThrow(
+			/no valid Date/
+		);
+		try {
+			parseAt(sessionTime, { ...v7, Date: 'garbage' });
+		} catch (e) {
+			expect(e).not.toBeInstanceOf(FutureSessionError);
+		}
 	});
 });

@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { Corner } from '#lib/corner.ts';
 import { displayName } from '#lib/server/auth.ts';
+import { httpUrl } from '#lib/safe-url.ts';
 import type { RequestHandler } from './$types';
 
 const RATE_WITHIN_MS = 14 * 24 * 3600 * 1000;
@@ -147,7 +148,7 @@ export const GET: RequestHandler = async ({ locals, setHeaders }) => {
 				? {
 						title: nextEvent.series_name ?? nextEvent.title ?? 'Next race',
 						startsAt: nextEvent.starts_at ?? '',
-						url: nextEvent.url,
+						url: httpUrl(nextEvent.url),
 						championship: null
 					}
 				: null,

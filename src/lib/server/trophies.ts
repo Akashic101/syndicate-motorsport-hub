@@ -19,12 +19,12 @@ export async function driverTrophies(
 		await db
 			.from('championships')
 			.select('id, slug, name, end_date')
-			.in('id', [...new Set(held.map((h) => h.championship_id!))])
+			.in('id', [...new Set(held.map((h) => h.championship_id))])
 	);
 	const byId = new Map((champs ?? []).map((c) => [c.id, c]));
 	return held
 		.flatMap((h) => {
-			const c = byId.get(h.championship_id!);
+			const c = byId.get(h.championship_id);
 			if (!c || h.trophy_id == null || h.position == null || !h.model_url) return [];
 			return [
 				{

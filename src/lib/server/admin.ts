@@ -1,15 +1,38 @@
 import { error } from '@sveltejs/kit';
+import { getRequestEvent } from '$app/server';
 import { adminClient, displayName } from '#lib/server/auth.ts';
+import { supabase } from '#lib/server/supabase.ts';
 import { ICON_TYPES } from '#lib/admin-achievements.ts';
 import { POSTER_TYPES } from '#lib/posters.ts';
 import { TROPHY_CONTENT_TYPE } from '#lib/trophies.ts';
 
-// Helpers for the admin pages. hooks.server.ts has already checked the Mod role for every
-// /admin request, so these only do the writing.
+// Helpers for the admin pages. hooks.server.ts checks the Mod role for every /admin request;
+// the service-role client is handed out only when that check passed for this very request,
+// so a routing slip can't turn into writes as the service role.
+
+/** Throws 404 unless the current request passed the mod check in hooks.server.ts. */
+export function requireMod(locals: Pick<App.Locals, 'mod'> = getRequestEvent().locals): void {
+	if (locals.mod !== true) error(404, 'Not found');
+}
+
+/** The service-role client for a mod's request, or null when the key isn't set. */
+export function modClient() {
+	requireMod();
+	return adminClient();
+}
+
+/**
+ * The client the admin pages read with: the service role, which also sees hidden
+ * achievements and who changed what (both kept from the public API); without the key, the
+ * public client, so the pages still open.
+ */
+export function reader() {
+	return modClient() ?? supabase;
+}
 
 /** The service-role client the admin pages write with. */
 export function writer() {
-	const db = adminClient();
+	const db = modClient();
 	if (!db) error(503, 'SUPABASE_SERVICE_ROLE_KEY is not set, so the admin pages cannot save.');
 	return db;
 }

@@ -1461,17 +1461,20 @@ export type Database = {
 			};
 			legacy_steam_links: {
 				Row: {
+					consumed_at: string | null;
 					discord_id: string;
 					imported_at: string;
 					steam_guid: string;
 				};
 				ComputedFields: never;
 				Insert: {
+					consumed_at?: string | null;
 					discord_id: string;
 					imported_at?: string;
 					steam_guid: string;
 				};
 				Update: {
+					consumed_at?: string | null;
 					discord_id?: string;
 					imported_at?: string;
 					steam_guid?: string;
@@ -2123,6 +2126,43 @@ export type Database = {
 				ComputedFields: never;
 				Relationships: [];
 			};
+			driver_profiles: {
+				Row: {
+					bio: string | null;
+					bluesky: string | null;
+					hardware: Json | null;
+					pinned_achievements: string[];
+					pinned_trophies: number[];
+					show_steam: boolean;
+					steam_guid: string;
+					twitch: string | null;
+					youtube: string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					bio?: string | null;
+					bluesky?: string | null;
+					hardware?: Json | null;
+					pinned_achievements?: string[] | null;
+					pinned_trophies?: number[] | null;
+					show_steam?: boolean | null;
+					steam_guid?: string | null;
+					twitch?: string | null;
+					youtube?: string | null;
+				};
+				Update: {
+					bio?: string | null;
+					bluesky?: string | null;
+					hardware?: Json | null;
+					pinned_achievements?: string[] | null;
+					pinned_trophies?: number[] | null;
+					show_steam?: boolean | null;
+					steam_guid?: string | null;
+					twitch?: string | null;
+					youtube?: string | null;
+				};
+				Relationships: [];
+			};
 			driver_rating_stats: {
 				Row: {
 					avg_contacts_per_minute: number | null;
@@ -2183,16 +2223,24 @@ export type Database = {
 			};
 			driver_trophies: {
 				Row: {
-					championship_id: number | null;
-					class_id: string | null;
-					driver_guid: string | null;
-					driver_name: string | null;
-					model_url: string | null;
-					position: number | null;
-					trophy_id: number | null;
+					championship_id: number;
+					class_id: string;
+					driver_guid: string;
+					driver_name: string;
+					model_url: string;
+					position: number;
+					trophy_id: number;
 				};
 				ComputedFields: never;
-				Relationships: [];
+				Relationships: [
+					{
+						foreignKeyName: 'championship_trophies_championship_id_fkey';
+						columns: ['championship_id'];
+						isOneToOne: false;
+						referencedRelation: 'championships';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			lap_record_holders: {
 				Row: {
@@ -2257,7 +2305,7 @@ export type Database = {
 					session_id: number;
 					track_fun: number;
 					track_quality: number;
-					updated_at: string;
+					updated_at: string | null;
 				};
 				ComputedFields: never;
 				Relationships: [
@@ -2463,6 +2511,7 @@ export type Database = {
 			};
 			can_rate_race: { Args: { p_car_model: string; p_session_id: number }; Returns: boolean };
 			current_steam_guid: { Args: Record<PropertyKey, never>; Returns: string };
+			rating_is_public: { Args: { p_driver_guid: string; p_session_id: number }; Returns: boolean };
 			record_wrapped_progress: {
 				Args: { p_card: number; p_guid: string; p_year: number };
 				Returns: undefined;

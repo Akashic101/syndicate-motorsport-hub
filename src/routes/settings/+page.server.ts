@@ -22,7 +22,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 		const [driver, settings, held] = await Promise.all([
 			locals.supabase.from('drivers').select('name').eq('guid', account.steam_guid).maybeSingle(),
 			locals.supabase
-				.from('driver_settings')
+				// The driver's own details, also when their profile is hidden.
+				.from('driver_profiles')
 				.select('bio, youtube, twitch, bluesky, show_steam, hardware, pinned_trophies')
 				.eq('steam_guid', account.steam_guid)
 				.maybeSingle(),

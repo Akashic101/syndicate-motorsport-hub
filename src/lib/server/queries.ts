@@ -19,8 +19,6 @@ export async function servers() {
 	);
 }
 
-export type ServerInfo = Awaited<ReturnType<typeof servers>>[number];
-
 /** Fetches every row of a query in pages (PostgREST returns at most 1000 rows per request). */
 export async function fetchAll<T>(
 	query: (
@@ -100,8 +98,6 @@ export async function driverRaces(guid: string) {
 		}))
 		.sort((a, b) => b.date.localeCompare(a.date));
 }
-
-export type DriverRace = Awaited<ReturnType<typeof driverRaces>>[number];
 
 /** Best clean lap per track layout and car over all servers. */
 export async function driverBestLaps(guid: string) {

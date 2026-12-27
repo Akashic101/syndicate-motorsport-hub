@@ -1,0 +1,82 @@
+name: CI
+
+# Every branch runs this; a pull request into main can only be merged when all jobs pass
+# (make them required checks in the branch protection rule / ruleset for main).
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs only read the repository; the token gets nothing else.
+permissions:
+  contents: read
+
+jobs:
+  knip:
+    name: Unused code (knip)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Pinned to commits: a moved tag can't swap the code that runs here.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run knip
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      # No database here: the database tests in supabase/tests skip themselves.
+      - run: bun run test
+
+  grype:
+    name: Vulnerable packages (grype)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # Install scripts are not needed to list the packages, and stay off here.
+      - run: bun install --frozen-lockfile --ignore-scripts
+      # Syft can't read bun.lock, so the installed packages (transitive ones included) are
+      # listed from node_modules; see .github/syft.yaml.
+      - name: List installed packages (syft)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: node_modules
+          config: .github/syft.yaml
+          format: syft-json
+          output-file: sbom.syft.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - name: Fail on high and critical vulnerabilities (grype)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          sbom: sbom.syft.json
+          severity-cutoff: high
+          fail-build: true
+          output-format: table

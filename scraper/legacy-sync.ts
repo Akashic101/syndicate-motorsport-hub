@@ -17,13 +17,18 @@
 import { parseArgs } from 'node:util';
 import postgres, { type ISql, type Sql } from 'postgres';
 import { awardAchievements, connect } from './db.ts';
+import { readBodyCapped } from './http.ts';
 import {
 	achievementRule,
+	championshipLinks,
 	championshipSlug,
 	championshipStatus,
 	normaliseCategory,
 	type LegacyAchievement
 } from './legacy.ts';
+import { MAX_IMAGE_BYTES } from './limits.ts';
+
+const ICON_TIMEOUT_MS = 30_000;
 
 const { values: args } = parseArgs({
 	options: {
@@ -129,25 +134,37 @@ async function uploadIcons(sql: Sql, keys: string[]) {
 	const missing = await sql<{ key: string }[]>`
 		select key from public.achievements where key in ${sql(keys)} and icon_url is null`;
 	if (missing.length === 0) return;
-	const sharp = (await import('sharp')).default;
+	// sharp is loaded only here, so a run with --skip-icons doesn't need it.
+	const { openImage } = await import('./image.ts');
 	let uploaded = 0;
 	for (const { key: k } of missing) {
 		// The old site serves the icons from its storage bucket; it is only read here.
 		const src = `https://syndicate-motorsport.com/api/storage-image?bucket=achievement_icons&key=${encodeURIComponent(k)}.png`;
-		const res = await fetch(src);
-		if (!res.ok) {
-			console.warn(`  icon ${k}: ${res.status} from the old site, skipped`);
+		const res = await fetch(src, { signal: AbortSignal.timeout(ICON_TIMEOUT_MS) }).catch(
+			(err: unknown) => err as Error
+		);
+		if (res instanceof Error || !res.ok) {
+			console.warn(
+				`  icon ${k}: ${res instanceof Error ? res.message : res.status} from the old site, skipped`
+			);
 			continue;
 		}
-		const webp = await sharp(Buffer.from(await res.arrayBuffer()))
-			.resize(256, 256, { fit: 'inside', withoutEnlargement: true })
-			.webp({ quality: 85 })
-			.toBuffer();
+		let webp: Buffer;
+		try {
+			webp = await openImage(await readBodyCapped(res, MAX_IMAGE_BYTES))
+				.resize(256, 256, { fit: 'inside', withoutEnlargement: true })
+				.webp({ quality: 85 })
+				.toBuffer();
+		} catch (err) {
+			console.warn(`  icon ${k}: ${err instanceof Error ? err.message : String(err)}, skipped`);
+			continue;
+		}
 		const path = `${k}.webp`;
 		const put = await fetch(`${url}/storage/v1/object/achievements/${path}`, {
 			method: 'POST',
 			headers: { authorization: `Bearer ${key}`, 'content-type': 'image/webp', 'x-upsert': 'true' },
-			body: new Uint8Array(webp)
+			body: new Uint8Array(webp),
+			signal: AbortSignal.timeout(ICON_TIMEOUT_MS)
 		});
 		if (!put.ok) throw new Error(`Uploading icon ${k} failed: ${put.status} ${await put.text()}`);
 		await sql`update public.achievements set icon_url = ${`${url}/storage/v1/object/public/achievements/${path}`} where key = ${k}`;
@@ -359,8 +376,7 @@ async function importChampionships(tx: ISql, rows: OldChampionship[], report: st
 				end_date: end,
 				round_count: c.round_count,
 				status: championshipStatus(c.status),
-				sign_up_url: c.sign_up_link?.trim() || null,
-				info_url: c.more_info?.trim() || null
+				...championshipLinks(c.sign_up_link, c.more_info)
 			})}
 			on conflict (slug) do update set slug = excluded.slug
 			returning id`;

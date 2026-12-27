@@ -81,3 +81,28 @@ describe('inferTrack', () => {
 		expect(inferTrack('osrw').name).toBe('osrw');
 	});
 });
+
+describe('folder names that are Object.prototype members', () => {
+	it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', 'isPrototypeOf'])(
+		'names the track %j without crashing',
+		(name) => {
+			const info = inferTrack(name, '');
+			expect(typeof info.name).toBe('string');
+			expect(info.name.toLowerCase()).toBe(name.replace(/_/g, ' ').trim().toLowerCase());
+		}
+	);
+
+	it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])(
+		'names the layout %j as itself',
+		(layout) => {
+			const info = inferTrack('monza', layout);
+			expect(typeof info.layout).toBe('string');
+			expect(info.layout?.toLowerCase()).toBe(layout.replace(/_/g, ' ').trim().toLowerCase());
+		}
+	);
+
+	it('still uses the overrides', () => {
+		expect(inferTrack('spa', 'int').name).toBe('Spa-Francorchamps');
+		expect(inferTrack('spa', 'int').layout).toBe('International');
+	});
+});

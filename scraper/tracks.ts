@@ -12,6 +12,8 @@
  * The result is a best guess; rows can be corrected by hand in public.track_info.
  */
 
+import { own } from './own.ts';
+
 export interface TrackInfo {
 	name: string;
 	/** Year the track represents, or the first year of the decade when `decade` is set. */
@@ -269,7 +271,7 @@ function parseName(trackName: string): NameResult {
 	}
 
 	const key = kept.join('_');
-	const name = NAME_OVERRIDES[key] ?? titleCase(kept);
+	const name = own(NAME_OVERRIDES, key) ?? titleCase(kept);
 	const words = new Set<string>();
 	for (const w of [...kept, ...name.toLowerCase().split(/[\s]+/)]) {
 		words.add(w);
@@ -308,7 +310,7 @@ function parseLayout(config: string, nameWords: string[]): LayoutResult {
 	while (tokens.length > 0 && nameWords.includes(tokens[0]!)) tokens = tokens.slice(1);
 	if (tokens.length > 0) {
 		const first = tokens[0]!;
-		const prefix = LAYOUT_WORDS[first]
+		const prefix = own(LAYOUT_WORDS, first)
 			? undefined
 			: nameWords
 					.filter((w) => w.length >= 4 && first.startsWith(w) && first.length > w.length)
@@ -318,7 +320,7 @@ function parseLayout(config: string, nameWords: string[]): LayoutResult {
 	tokens = tokens.filter(Boolean);
 
 	const layout = tokens
-		.map((t, i) => LAYOUT_WORDS[t] ?? capitalise(t, i === 0))
+		.map((t, i) => own(LAYOUT_WORDS, t) ?? capitalise(t, i === 0))
 		.join(' ')
 		.trim();
 	return { layout: layout || null, year };

@@ -1,9 +1,8 @@
 import { error, fail } from '@sveltejs/kit';
 import { isSteamId } from '#lib/championships.ts';
 import { adminClient } from '#lib/server/auth.ts';
-import { modName, writer } from '#lib/server/admin.ts';
+import { modClient, modName, reader, writer } from '#lib/server/admin.ts';
 import { fetchAll } from '#lib/server/queries.ts';
-import { supabase } from '#lib/server/supabase.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Only mods get here: hooks.server.ts checks the Discord role for every /admin request.
@@ -13,7 +12,7 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 async function driverNames(guids: string[]): Promise<Map<string, string>> {
 	if (!guids.length) return new Map();
-	const { data } = await supabase
+	const { data } = await reader()
 		.from('driver_stats')
 		.select('guid, name')
 		.in('guid', [...new Set(guids)]);
@@ -25,12 +24,12 @@ export const load: PageServerLoad = async ({ url }) => {
 	const guid = url.searchParams.get('driver') ?? '';
 
 	const [achievements, recent, matches, driver, unlocks, drivers] = await Promise.all([
-		supabase
+		reader()
 			.from('achievements')
 			.select('key, name, description, category, level, hidden, rule, threshold, icon_url')
 			.order('sort_order')
 			.order('key'),
-		supabase
+		reader()
 			.from('driver_achievements')
 			.select('driver_guid, achievement_key, unlocked_at, awarded_by')
 			.eq('source', 'admin')
@@ -38,8 +37,8 @@ export const load: PageServerLoad = async ({ url }) => {
 			.limit(15),
 		q.length >= 2
 			? isSteamId(q)
-				? supabase.from('driver_stats').select('guid, name, races').eq('guid', q)
-				: supabase
+				? reader().from('driver_stats').select('guid, name, races').eq('guid', q)
+				: reader()
 						.from('driver_stats')
 						.select('guid, name, races')
 						.ilike('name', `%${likeEscape(q)}%`)
@@ -47,17 +46,17 @@ export const load: PageServerLoad = async ({ url }) => {
 						.limit(20)
 			: null,
 		isSteamId(guid)
-			? supabase.from('driver_stats').select('guid, name, races').eq('guid', guid).maybeSingle()
+			? reader().from('driver_stats').select('guid, name, races').eq('guid', guid).maybeSingle()
 			: null,
 		isSteamId(guid)
-			? supabase
+			? reader()
 					.from('driver_achievements')
 					.select('achievement_key, unlocked_at, source, awarded_by')
 					.eq('driver_guid', guid)
 			: null,
 		// Everyone, for the picker's suggestions while typing.
 		fetchAll((from, to) =>
-			supabase
+			reader()
 				.from('driver_stats')
 				.select('guid, name, nation, races')
 				.order('guid')
@@ -68,7 +67,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		if (r?.error) error(500, `Couldn't load achievements: ${r.error.message}`);
 
 	// Take-aways aren't public: read with the service role.
-	const db = adminClient();
+	const db = modClient();
 	const revoked =
 		db && isSteamId(guid)
 			? ((

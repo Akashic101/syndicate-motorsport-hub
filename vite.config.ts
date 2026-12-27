@@ -26,7 +26,11 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['src/**/*.{test,spec}.{js,ts}', 'scraper/**/*.test.ts'],
+					include: [
+						'src/**/*.{test,spec}.{js,ts}',
+						'scraper/**/*.test.ts',
+						'supabase/tests/**/*.test.ts'
+					],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			}

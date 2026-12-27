@@ -1,3 +1,4 @@
+import { httpUrl } from '#lib/safe-url.ts';
 import { must } from '#lib/server/queries.ts';
 import { supabase } from '#lib/server/supabase.ts';
 import type { PageServerLoad } from './$types';
@@ -31,11 +32,16 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 			.order('sort_order')
 	]);
 
-	const all = championships.data ?? [];
+	// Sign-up and info links are entered by hand or copied from elsewhere: http(s) only.
+	const all = (championships.data ?? []).map((c) => ({
+		...c,
+		sign_up_url: httpUrl(c.sign_up_url),
+		info_url: httpUrl(c.info_url)
+	}));
 	setHeaders({ 'cache-control': 'public, max-age=120' });
 	return {
 		series: series.data ?? [],
-		upcoming: upcoming.data ?? [],
+		upcoming: (upcoming.data ?? []).map((e) => ({ ...e, url: httpUrl(e.url) })),
 		current: all.filter((c) => c.status !== 'finished').reverse(),
 		archive: all.filter((c) => c.status === 'finished'),
 		servers: must(servers)

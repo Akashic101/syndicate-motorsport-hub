@@ -1,13 +1,13 @@
 import { error, fail } from '@sveltejs/kit';
 import { adminClient } from '#lib/server/auth.ts';
 import {
+	reader,
 	removePoster,
 	removeTrophy,
 	uploadPoster,
 	uploadTrophy,
 	writer
 } from '#lib/server/admin.ts';
-import { supabase } from '#lib/server/supabase.ts';
 import { posterProblem } from '#lib/posters.ts';
 import { isGlb, TROPHY_POSITIONS, trophyProblem } from '#lib/trophies.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -16,13 +16,13 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ setHeaders }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
-	const { data, error: err } = await supabase
+	const { data, error: err } = await reader()
 		.from('championships')
 		.select('id, slug, name, status, start_date, end_date, poster_url')
 		.order('start_date', { ascending: false, nullsFirst: true })
 		.order('name');
 	if (err) error(500, `Couldn't load championships: ${err.message}`);
-	const trophies = await supabase
+	const trophies = await reader()
 		.from('championship_trophies')
 		.select('championship_id, position, model_url');
 	if (trophies.error) error(500, `Couldn't load trophies: ${trophies.error.message}`);

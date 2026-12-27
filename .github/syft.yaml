@@ -1,0 +1,6 @@
+# Used by the "Vulnerable packages" job in .github/workflows/ci.yml.
+# Syft can't read bun.lock, so CI scans the installed node_modules instead. Only the
+# installed package.json files count: lock catalogers would also pick up lockfiles that
+# packages ship inside themselves (e.g. uri-js's yarn.lock), whose packages are not installed.
+default-catalogers:
+  - javascript-package-cataloger

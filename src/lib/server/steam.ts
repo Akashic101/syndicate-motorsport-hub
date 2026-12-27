@@ -79,9 +79,27 @@ export async function confirmWithSteam(
 	return /^is_valid\s*:\s*true\s*$/m.test(await res.text());
 }
 
-/** A same-site path to go back to after signing in; anything else becomes fallback. */
+/**
+ * A same-site path to go back to after signing in; anything else becomes fallback.
+ * Browsers drop tabs and newlines from URLs and treat "\\" like "/", so "/\t/evil.com" and
+ * "/\\evil.com" would both leave the site: control characters, backslashes and anything that
+ * doesn't stay on this origin are refused.
+ */
 export function safeNext(next: string | null | undefined, fallback = '/'): string {
-	if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\'))
+	if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//')) return fallback;
+	// eslint-disable-next-line no-control-regex
+	if (/[\u0000-\u001f\u007f\\]/.test(next)) return fallback;
+	// Percent-encoded slashes and backslashes are what a later decode would turn into "//".
+	if (/^\/(%2f|%5c)/i.test(next)) return fallback;
+	const origin = 'https://same.invalid';
+	let url: URL;
+	try {
+		url = new URL(next, origin);
+	} catch {
 		return fallback;
-	return next;
+	}
+	if (url.origin !== origin) return fallback;
+	const path = url.pathname + url.search + url.hash;
+	// Dot segments can collapse into "//" ("/.//evil.com" becomes "//evil.com").
+	return path.startsWith('//') ? fallback : path;
 }
