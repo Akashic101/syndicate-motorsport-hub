@@ -1,13 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { track } from '#lib/analytics.ts';
 	import CircuitPicker from '#lib/components/CircuitPicker.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { driverHref, settingsHref, trackHref, trackOfTheDayHref } from '#lib/links.ts';
+	import {
+		driverHref,
+		settingsHref,
+		trackGameMapHref,
+		trackHref,
+		trackOfTheDayHref
+	} from '#lib/links.ts';
 	import {
 		BOARD_PERIODS,
 		MAX_GUESSES,
@@ -16,11 +21,15 @@
 		type BoardPeriod,
 		type Boards,
 		type CircuitOption,
-		type GameState
+		type GameState,
+		type PuzzleInfo
 	} from '#lib/track-game.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// Replaced when the server says a new puzzle has started since the page was loaded.
+	let puzzle = $derived<PuzzleInfo>(data.puzzle);
 
 	const STORE = 'track-of-the-day';
 
@@ -37,14 +46,14 @@
 	const over = $derived(game !== null && game.status !== 'playing');
 	const already = $derived(!!picked && !!game?.guesses.some((g) => g.id === picked?.id));
 
-	/** Guests: today's guesses, kept in this browser only. */
+	/** Guests: this round's guesses, kept in this browser only. */
 	function stored(): string[] {
 		try {
 			const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as {
-				day: string;
+				round: string;
 				guesses: string[];
 			} | null;
-			return saved?.day === data.day && Array.isArray(saved.guesses) ? saved.guesses : [];
+			return saved?.round === puzzle.round && Array.isArray(saved.guesses) ? saved.guesses : [];
 		} catch {
 			return [];
 		}
@@ -59,14 +68,15 @@
 				fetch(resolve('/track-of-the-day/play'), {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ day: data.day, guess, guesses: stored() })
+					body: JSON.stringify({ round: puzzle.round, guess, guesses: stored() })
 				});
 			let res = await send();
 			if (res.status === 409) {
-				// Midnight has passed: get the new puzzle, without the guess for the old one.
+				// A new puzzle: switch to it, without the guess for the old one.
+				puzzle = (await res.json()) as PuzzleInfo;
 				guess = null;
 				picked = null;
-				await invalidateAll();
+				void loadBoards();
 				res = await send();
 				problem = 'A new puzzle has started.';
 			}
@@ -77,7 +87,7 @@
 				try {
 					localStorage.setItem(
 						STORE,
-						JSON.stringify({ day: next.day, guesses: next.guesses.map((g) => g.id) })
+						JSON.stringify({ round: next.round, guesses: next.guesses.map((g) => g.id) })
 					);
 				} catch {
 					// Private browsing: the game just isn't remembered.
@@ -159,10 +169,10 @@
 
 <div class="grid items-start gap-10 lg:grid-cols-[3fr_2fr]">
 	<section aria-labelledby="puzzle" class="min-w-0">
-		<h2 id="puzzle" class="mb-4 eyebrow">Puzzle #{data.number}</h2>
+		<h2 id="puzzle" class="mb-4 eyebrow">Puzzle #{puzzle.number}</h2>
 		<div class="rounded-lg border bg-card p-6">
 			<img
-				src={resolve('/track-of-the-day/map/[day]', { day: data.day })}
+				src={trackGameMapHref(puzzle.round)}
 				alt="Outline of today's circuit"
 				class="mx-auto h-72 w-full object-contain sm:h-96"
 			/>

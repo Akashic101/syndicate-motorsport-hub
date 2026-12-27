@@ -20,7 +20,9 @@
 		resultsHref,
 		sessionHref,
 		supportHref,
+		trackGameMapHref,
 		trackHref,
+		trackOfTheDayHref,
 		wrappedHref
 	} from '#lib/links.ts';
 	import { site } from '#lib/site.ts';
@@ -269,6 +271,36 @@
 </section>
 
 <div class="mx-auto max-w-7xl space-y-20 px-4 py-16 sm:px-8">
+	{#if data.puzzle}
+		<section aria-labelledby="track-of-the-day">
+			<a
+				href={trackOfTheDayHref()}
+				data-umami-event="track-game-open"
+				data-umami-event-place="home"
+				class="group grid items-center gap-6 rounded-lg border bg-card p-6 hover:border-primary sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-10 sm:p-8"
+			>
+				<img
+					src={trackGameMapHref(data.puzzle.round)}
+					alt="Outline of today's circuit"
+					class="h-44 w-full object-contain sm:h-52"
+				/>
+				<div>
+					<p class="eyebrow text-primary">Track of the Day #{data.puzzle.number}</p>
+					<h2 id="track-of-the-day" class="mt-3 display text-3xl sm:text-4xl">
+						Do you know this circuit?
+					</h2>
+					<p class="mt-3 max-w-md text-muted-foreground">
+						Guess it in six tries, earn XP and climb the leaderboard. There's a new track every day.
+					</p>
+					<span
+						class="mt-5 inline-flex min-h-12 items-center gap-2.5 rounded-md bg-primary px-6 font-bold text-primary-foreground group-hover:bg-primary/90"
+					>
+						Play today's track <ArrowRightIcon class="size-4" />
+					</span>
+				</div>
+			</a>
+		</section>
+	{/if}
 	<YourCorner />
 	<LiveServers />
 

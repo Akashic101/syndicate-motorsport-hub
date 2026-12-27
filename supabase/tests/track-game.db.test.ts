@@ -49,9 +49,11 @@ async function seed(tx: TransactionSql) {
 	}
 }
 
-type Today = { day: string; number: number; circuit_id: string };
+type Today = { day: string; number: number; circuit_id: string; round: string };
 const today = async (tx: TransactionSql) =>
-	(await tx<Today[]>`select day::text, number, circuit_id from public.track_game_today()`)[0];
+	(
+		await tx<Today[]>`select day::text, number, circuit_id, round from public.track_game_today()`
+	)[0];
 const guess = async (tx: TransactionSql, guid: string, day: string, id: string) =>
 	(await tx`select public.track_game_guess(${guid}, ${day}, ${id}) as g`)[0].g as string[];
 
@@ -66,7 +68,10 @@ describe.skipIf(!sql)('Track of the Day (needs SECURITY_TEST_DATABASE_URL)', () 
 					'select * from public.track_game_results',
 					'select * from public.track_game_today()',
 					'select * from public.track_game_board(null)',
-					"select public.track_game_guess('x', now()::date, 'Q1')"
+					"select public.track_game_guess('x', now()::date, 'Q1')",
+					'select public.track_game_change(null)',
+					"select public.track_game_reset('all')",
+					'select public.track_game_create(1, null, null)'
 				]) {
 					await tx`savepoint probe`;
 					await tx.unsafe(`set local role ${role}`);
@@ -117,6 +122,69 @@ describe.skipIf(!sql)('Track of the Day (needs SECURITY_TEST_DATABASE_URL)', () 
 			const [r] = await tx`select solved, points, xp from public.track_game_results`;
 			expect(r).toMatchObject({ solved: false, points: 0, xp: 10 });
 			expect(await guess(tx, HIDDEN, '2020-01-01', answer)).toEqual([]);
+		});
+	});
+
+	/** Today's game plus an older one, both solved by A. Returns today's puzzle. */
+	async function played(tx: TransactionSql) {
+		await seed(tx);
+		await today(tx);
+		await tx`update public.track_game_puzzles set day = day - 1`;
+		await tx`
+			insert into public.track_game_plays (day, driver_guid, guesses, solved, finished_at)
+			select day, ${A}, array[circuit_id], true, now() from public.track_game_puzzles`;
+		const puzzle = await today(tx);
+		await guess(tx, A, puzzle.day, puzzle.circuit_id);
+		await tx.unsafe('set local role service_role');
+		return puzzle;
+	}
+	const plays = async (tx: TransactionSql) =>
+		(await tx<{ n: number }[]>`select count(*)::int as n from public.track_game_plays`)[0].n;
+
+	it('changes the track, keeping the number and older results', async () => {
+		await rolledBack(async (tx) => {
+			const before = await played(tx);
+			await tx`select public.track_game_change(null)`;
+			const random = await today(tx);
+			expect(random.number).toBe(2);
+			expect(random.circuit_id).not.toBe(before.circuit_id);
+			expect(random.round).not.toBe(before.round);
+			expect(await plays(tx)).toBe(1);
+
+			await tx`select public.track_game_change(${before.circuit_id})`;
+			expect(await today(tx)).toMatchObject({ number: 2, circuit_id: before.circuit_id });
+			await tx`savepoint probe`;
+			await expect(tx`select public.track_game_change('Q999')`).rejects.toThrow('Unknown circuit');
+			await tx`rollback to savepoint probe`;
+			expect(await today(tx)).toMatchObject({ number: 2, circuit_id: before.circuit_id });
+		});
+	});
+
+	it.each([
+		['round', 1],
+		['board', 0]
+	])('reset %s keeps the track and starts a new round', async (what, left) => {
+		await rolledBack(async (tx) => {
+			const before = await played(tx);
+			await tx`select public.track_game_reset(${what})`;
+			const after = await today(tx);
+			expect(after).toMatchObject({ number: 2, circuit_id: before.circuit_id });
+			expect(after.round).not.toBe(before.round);
+			expect(await plays(tx)).toBe(left);
+		});
+	});
+
+	it('reset all starts again at #1 with another track, and the XP goes too', async () => {
+		await rolledBack(async (tx) => {
+			const before = await played(tx);
+			await tx`select public.track_game_reset('all')`;
+			const after = await today(tx);
+			expect(after.number).toBe(1);
+			expect(after.circuit_id).not.toBe(before.circuit_id);
+			expect(await plays(tx)).toBe(0);
+			await tx.unsafe('reset role');
+			await tx`select public.refresh_driver_xp()`;
+			expect(await tx`select 1 from public.driver_xp_events where source = 'game'`).toHaveLength(0);
 		});
 	});
 

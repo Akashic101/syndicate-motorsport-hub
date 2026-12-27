@@ -10,7 +10,8 @@ import {
 	validGuesses,
 	type BoardRow,
 	type Boards,
-	type GameState
+	type GameState,
+	type PuzzleInfo
 } from '#lib/track-game.ts';
 
 type Puzzle = Database['public']['Tables']['track_game_puzzles']['Row'];
@@ -28,6 +29,19 @@ export async function todaysPuzzle(): Promise<Puzzle> {
 	const [puzzle] = must(await client().rpc('track_game_today'));
 	if (!puzzle) error(503, 'There are no circuits to guess yet.');
 	return puzzle;
+}
+
+/** The part of a puzzle everyone may see. */
+export function puzzleInfo(puzzle: Puzzle): PuzzleInfo {
+	return { number: puzzle.number, round: puzzle.round };
+}
+
+/** For the home page: null when the game isn't available, so the page never breaks. */
+export async function puzzleTeaser(): Promise<PuzzleInfo | null> {
+	const { data } = (await adminClient()?.rpc('track_game_today')) ?? { data: null };
+	const puzzle = data?.[0];
+	// No round: the database doesn't have migration 20261228010000 yet.
+	return puzzle?.round ? puzzleInfo(puzzle) : null;
 }
 
 /** Every circuit that can be guessed, by name. */
@@ -90,8 +104,7 @@ export async function gameState(
 		over && guid ? driverReward(guid, puzzle.day) : null
 	]);
 	return {
-		day: puzzle.day,
-		number: puzzle.number,
+		...puzzleInfo(puzzle),
 		guid,
 		guesses,
 		clues: over ? allClues(puzzle) : allClues(puzzle).slice(0, guesses.length),
